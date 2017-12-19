@@ -6,8 +6,8 @@ Let our yanff-0 machine interface enp0s8 be private network, yanff-0 machine int
 
 Network manager is not installed on VMs by default, so we are using classic Ubuntu network configuration. Create two files in /etc/network/interfaces.d:
 File 10-enp0s8.cfg:
-`iface enp0s8 inet static
-address 192.168.14.2
-netmask 255.255.255.0
-broadcast 192.168.14.255`
+> iface enp0s8 inet static
+> address 192.168.14.2
+> netmask 255.255.255.0
+> broadcast 192.168.14.255
 and file 10-enp0s9.cfg:
