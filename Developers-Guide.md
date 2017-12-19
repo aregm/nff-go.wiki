@@ -375,6 +375,30 @@ HW checksum flags setting
 -------------------------
 [TODO]
 
+Gopacket compatibility
+-------------------------
+YANFF library can compat with Gopacket library. There are several options:
+1.	Explicitly convert YANFF Packet to gopacket.Packet inside user-defined-function.
+```golang
+gopacketPkt := gopacket.NewPacket(currentPacket.GetRawPacketBytes(), layers.LayerTypeEthernet, gopacket.Default)
+```
+This approach is not very performant due to a new gopacket.Packet structure is created for each received packet.
+2.	Create known headers in handler UDF to avoid extra gopacket.Packet allocation. This can be used to decode known packet structure and works faster.
+```golang
+var eth layers.Ethernet
+var ip4 layers.IPv4
+var ip6 layers.IPv6
+var tcp layers.TCP
+var udp layers.UDP
+parser := gopacket.NewDecodingLayerParser(layers.LayerTypeEthernet, &eth, &ip4, &ip6, &tcp, &udp)
+decoded := []gopacket.LayerType{}
+packetData := currentPacket.GetRawPacketBytes()
+err := parser.DecodeLayers(packetData, &decoded)
+```
+If this snippet used ‘as is’ inside UDF “HandleFunction”, it will run for every packet in flow.
+Actually temporary headers and parser can be common for all packets processed by handler, so it is recommended to apply the next option:
+3.	Pre-allocate known headers and parser once for each handler and then pass it as context to the handler UDF. This avoids redundant memory allocations (headers and parser creation) on each received packet. Refer to the examples/gopacket_parser_example.go for sample application.
+
 
 Wrap-up
 -------
