@@ -2,9 +2,9 @@
 NFError has inside: message, code and error cause (it can be another error or nil). 
 
 ## There are functions in common package that help to process errors:
-func GetNFErrorCode(err error) ErrorCode - returns Code from NFError or -1 if error is of different type.
-func GetNFError(err error) (nferr *NFError) - returns pointer to NFError if given agrument was of type NFError or *NFError and nil otherwise. 
-func (err *NFError) Cause() error - returns error cause or err if there is no cause.
+`func GetNFErrorCode(err error) ErrorCode` - returns Code from NFError or -1 if error is of different type.
+`func GetNFError(err error) (nferr *NFError)` - returns pointer to NFError if given agrument was of type NFError or *NFError and nil otherwise. 
+`func (err *NFError) Cause() error` - returns error cause or err if there is no cause.
 
 Moreover there are Error and Format methods, the first makes NFError implement error interface, the last helps print error with format specifier "%+v" which prints error with stack. 
 
