@@ -383,6 +383,7 @@ YANFF library can compat with Gopacket library. There are several options:
 gopacketPkt := gopacket.NewPacket(currentPacket.GetRawPacketBytes(), layers.LayerTypeEthernet, gopacket.Default)
 ```
 This approach is not very performant due to a new gopacket.Packet structure is created for each received packet.
+
 2.	Create known headers in handler UDF to avoid extra gopacket.Packet allocation. This can be used to decode known packet structure and works faster.
 ```golang
 var eth layers.Ethernet
