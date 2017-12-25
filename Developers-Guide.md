@@ -399,7 +399,7 @@ err := parser.DecodeLayers(packetData, &decoded)
 If this snippet used ‘as is’ inside UDF “HandleFunction”, it will run for every packet in flow.
 Actually temporary headers and parser can be common for all packets processed by handler, so it is recommended to apply the next option:
 
-3.	Pre-allocate known headers and parser once for each handler and then pass it as context to the handler UDF. This avoids redundant memory allocations (headers and parser creation) on each received packet. Refer to the examples/gopacket_parser_example.go for sample application.
+3.	Pre-allocate known headers and parser once for each handler and then pass it as context to the handler UDF. This avoids redundant memory allocations (headers and parser creation) on each received packet. Refer to the [examples/gopacket_parser_example.go](https://github.com/intel-go/yanff/blob/develop/examples/gopacket_parser_example.go) for sample application.
 
 
 Wrap-up
