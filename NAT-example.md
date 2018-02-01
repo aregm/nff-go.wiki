@@ -13,13 +13,13 @@ The middle machine yanff-1 is the NAT host which is connected to two networks an
 Setup commands assign static IPs, sets routing and forwarding rules on all three systems which create two chains, first one for YANFF NAT, second one for Linux NAT:
 ```
 yanff-0: YANFF NAT client 192.168.14.2 which is connected to yanff-1 port 1, where IP address is supposed to be 192.168.14.1
-yanff-1: YANFF NAT
+yanff-1: YANFF NAT with interface 0 for private network and interface 1 for public network
 yanff-2: YANFF NAT server 192.168.16.2 which is connected to yanff-1 port 0, where IP address is supposed to be 192.168.16.1
 ```
 and
 ```
-yanff-0: Linux NAT client 192.168.24.2 which is connected to yanff-1 interface enp0s16
-yanff-1: Linux NAT which has iptables rules to forward packets from enp0s16 to enp0s9 and has IP addresses 192.168.24.1 and 192.168.26.2 respectively
+yanff-0: Linux NAT client 192.168.24.2 which is connected to yanff-1 interface enp0s9
+yanff-1: Linux NAT which has iptables rules to forward packets from enp0s9 to enp0s16 and has IP addresses 192.168.24.1 and 192.168.26.2 respectively
 yanff-2: Linux NAT server 192.168.26.2 which is connected to yanff-1 interface enp0s9
 ```
 After network setup is done it should be possible to use Linux NAT chain, e.g. ping yanff-2 from yanff-0:
@@ -40,12 +40,12 @@ To run YANFF NAT it is necessary to correct configuration file for the NAT becau
     "port-pairs": [
         {
             "private-port": {
-                "index": 1,
+                "index": 0,
                 "subnet": "192.168.14.1/24"
             },
             "public-port": {
-                "index": 0,
-                "dst-mac": "08:00:27:bb:92:1d",
+                "index": 1,
+                "dst-mac": "11:22:33:44:55:66",
                 "subnet": "192.168.16.1"
             }
         }
