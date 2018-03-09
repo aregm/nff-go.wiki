@@ -29,7 +29,8 @@ https://github.com/intel-go/nff-go/blob/fixed_bng/Fixed-BNG-PGW_GO-NFF.pptx
 
 - The qos tags are defined in the "FPD36_vBng_routed_qos.cfg" files
 
-BNG-NFF Rule Processing:
+## BNG-NFF Rule Processing:
+
 Notes from Chris Chase Call:
 12:55 PM Friday, February 23, 2018
 Subscriber Context::
