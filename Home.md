@@ -17,4 +17,4 @@ I want to
 
 # Advanced Topics
 [Developers Guide](https://github.com/intel-go/yanff/wiki/Developers-Guide)
-[Developer Docs](https://godoc.org/github.com/intel-go/yanff)
+[Developer Docs](https://godoc.org/github.com/intel-go/nff-go)
