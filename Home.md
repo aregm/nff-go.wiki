@@ -1,5 +1,7 @@
 # Quick start
-I want to 
+I want to
+ 
+[Build performant network function](https://software.intel.com/en-us/articles/build-performant-network-functions-with-nff-go)
 [Get started with network function](https://github.com/intel-go/nff-go/wiki/Quick-start#starting-with-network-function)
 
 [Deploy network function to on premise](https://github.com/intel-go/nff-go/wiki/Quick-start#deploying-network-function-on-bare-metal)
