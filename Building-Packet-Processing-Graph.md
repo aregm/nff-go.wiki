@@ -1,5 +1,5 @@
 There are two main steps of developing network function using NFF-GO
-1)  Packet processing graph construction                         - covered here
+1)  Packet processing graph construction                         - covered by this chapter
 2)  Implementing user-defined functions inside processing graph  - covered by [next chapter - helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
 
 ##### Table of Contents  
@@ -303,6 +303,8 @@ func gen (current *packet.Packet, c *flow.Context) {
 TODO vector version
 
 Besides these three function developer can generate packets inside all other UDF functions and send them directly to DPDK port to answer ARP or ICMP requests. These functions are not connected with the graph and are covered in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
+
+<a name="next"/>
 
 # Next step
 The next step is implementing chosen UDFs. It should be done according to particular tasks with the help of provided helper functions - see [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
