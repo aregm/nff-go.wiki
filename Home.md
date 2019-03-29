@@ -5,7 +5,7 @@
 ## [Installation](https://github.com/intel-go/nff-go/wiki/Installation)
 
 # How to Build NFF-Go
-## [Guide on Building Packet Processing Graph](https://github.com/intel-go/nff-go/wiki/Guide-on-Building-Packet-Processing-Graph)
+## [Building Packet Processing Graph](https://github.com/intel-go/nff-go/wiki/Building-Packet-Processing-Graph)
 ## [Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
 ## [GoDoc](https://godoc.org/github.com/intel-go/nff-go)
 
