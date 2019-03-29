@@ -3,11 +3,4 @@
 2. Do `   export GOPATH=/my/local/directory
    go get -v -d github.com/intel-go/nff-go`
 Ignore errors for now.
-3. Run 
-# Starting with network function.
-
-# Deploying network function on bare metal 
-
-# Deploying network function on VM
-
-# Deploying network function to cloud
+3. Run
