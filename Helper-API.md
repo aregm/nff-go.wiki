@@ -1,3 +1,8 @@
+There are two main steps of developing network function using NFF-GO
+
+1. Packet processing graph construction - covered by [previous chapter - Building graph](https://github.com/intel-go/nff-go/wiki/Building-Packet-Processing-Graph)
+2. Implementing user-defined functions inside processing graph - covered by this chapter
+
 TODO...
 
 User-Defined Function Creation
