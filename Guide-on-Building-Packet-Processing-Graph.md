@@ -1,14 +1,28 @@
-There are two main parts of developing network function using NFF-GO
+There are two main steps of developing network function using NFF-GO
+1)  Packet processing graph construction                         - covered here
+2)  Implementing user-defined functions inside processing graph  - covered by [next chapter - helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
 
-1)  Packet processing graph construction
+##### Table of Contents  
+- [System initialization and startup, error checking](#start)
+- [Building packet processing graph](#build)
+  - [Input and output flow functions](#input)
+    - [DPDK port](#dpdk)
+    - [Operating system interface](#os)
+    - [AF_XDP](#af)
+    - [PCAP File](#pcap)
+    - [KNI](#kni)
+  - [Graph manipulation flow functions](#graph)
+  - [Used defined functions](#udf)
+    - [Partitioning flow](#divide)
+    - [Handling packets](#handle)
+    - [Generating packets](#generate)
+- [Next step](#next)
 
-2)  Implementing user-defined functions inside processing graph
-
-This chapter will cover first step: Packet processing graph construction
+<a name="start"/>
 
 # System initialization and startup, error checking
 
-Construction of packet processing graph (and also all side NFF-GO actions) should done between SystemInit and SystemStart function calls.
+Construction of packet processing graph (and also all side NFF-GO actions) should done between SystemInit and SystemStart function calls. All construction functions are defined in main "flow" package - "github.com/intel-go/nff-go/flow".
 
 **SystemInit** - func SystemInit(args *Config) error - gets [configuration structure](https://godoc.org/github.com/intel-go/yanff/flow#Config) as a parameter. This structure can be nil or filled with required specification. Unset parameters will get default values. SystemInit initializes all NFF-GO internal structures as well as underline DPDK framework. SystemInit will return any errors at init stage. If an error happens inside DPDK initialization - first check that application is launched under sudo rights.
 
@@ -46,14 +60,20 @@ func main() {
 }
 ```
 
+<a name="build"/>
+
 # Building packet processing graph
 
 Packet processing graph is an oriented graph without cycles where vertexes are represented by Flow Functions (FF) and edges represent abstract packet flows. Packet flow is a path which connects two or more FFs. All meaningful NFF-GO applications should contain packet processing graph as a main processing engine. Construction of this graph is done between SystemInit and SystemStart functions.
 
 FFs are added to packet processing graph by notation of "Set" functions. Note that graph construction is not thread safe, so "Set" functions should be called exactly sequential. Also note, that each flow function use at least one CPU core from the set of cores that was given to SystemInit. Exceptions are explicitly indicated.
 
+<a name="input"/>
+
 ## Input and output flow functions
 Input flow functions don't have incoming packet flow. Instead they open outgoing new packet flow, get packets from external resources and place them in this packet flow. Vice versa output flow functions don't have outgoing packet flows. Instead they close incoming packet flow, get packets from it and send these packets outside network function. Will consider functions in pairs based on source of packets. (See below about specific capabilities - IP reassembly, statistic counters, jumbo frames).
+
+<a name="dpdk"/>
 
 ### DPDK port
 Using DPDK pool mode drivers is the fastest way for sending and receiving packets. Beforehand user should attach some NIC ports to DPDK drivers (TODO see Bare metal deployment). After this DPDK will sequentially number these ports and operating system and its tools will not see these ports anymore. Due to DPDK limitations only one application can use DPDK port simultaneously.
@@ -70,7 +90,9 @@ SetSender(inputFlow, 1)
 flow.SystemStart()
 ```
 
-### Operating system port
+<a name="os"/>
+
+### Operating system interface
 DPDK ports are fastest mean of receiving and sending packets, however in some situations it is impossible to use DPDK drivers (no DPDK at system, binding external drivers is forbidden, need to share ports for multiple applications). In these circumstances NFF-GO provides functions that will receive and send packets from standard OS interfaces.
 
 **SetReceiverOS** - func SetReceiverOS(device string) (*Flow, error) - adds *receiveOS* FF to building graph. It gets OS device name as a parameter. SetReceiverOS tries to create raw socket connected with given interface. Assigning two receives to one device is undefined behavior.
@@ -84,10 +106,14 @@ inputFlow, _ := SetReceiverOS("eth5")
 SetSenderOS(inputFlow, "eth7")
 flow.SystemStart()
 ```
+<a name="af"/>
+
 ### AF_XDP
 Currently this functionality is not supported. It will be supported after release of Linux 5.1.
 
-### File
+<a name="pcap"/>
+
+### PCAP File
 NFF-GO provides capabilities to dump packets to PCAP trace files and gets packets from PCAP files. These functions are not optimized for performance and should be used for debug purposes.
 
 **SetReceiverFile** - func SetReceiverFile(filename string, repcount int32) (OUT *Flow) - adds *read* FF to building graph. It gets the filename of PCAP trace file and a number of reads from it as parameters. PCAP file will be read "number" times (or infinitely if number = -1). SetReceiverFile doesn't check for file existence at building stage. Instead there will be Fatal error after starting the system.
@@ -101,19 +127,17 @@ inputFlow, _ := SetReceiverFile("First.pcap", 4)
 SetSenderFile(inputFlow, "Second.pcap")
 flow.SystemStart()
 ```
-### Generating and stopping
-Four functions are provided by NFF-GO for generating packets from nowhere and releasing them without sending or dumpling.
 
-Family of generate functions: **SetGenerator**, **SetFastGenerator**, **SetVectorFastGenerator** will be described below in "User Defined Functions" section because they require user defined algorithm of generating packets.
-
-**SetStopper** - func SetStopper(IN *Flow) error - adds *stop* FF to building graph. It gets incoming flow. Stop releases memory of each packet which arrives through incoming flow. Stop is internally implemented as merge with trash buffer. So any number of stops require only one CPU core for freeing trash buffer.
+<a name="kni"/>
 
 ### KNI
 TODO
-**CreateKniDevice** -- gets virtual port, core not from YANFF set and name of device. Returns KNI device which can be used inside "*receive*" and "*send*" FFs.
+**CreateKniDevice** -- gets virtual port, core not from NFF-GO set and name of device. Returns KNI device which can be used inside "*receive*" and "*send*" FFs.
 
-## Graph manipulation functions
-There are three functions for unconditional manipulating with packet flows:
+<a name="graph"/>
+
+## Graph manipulation flow functions
+There are four functions for unconditional manipulating with packet flows:
 
 **SetPartitioner** - func SetPartitioner(IN *Flow, N uint64, M uint64) (OUT *Flow, err error) - adds *partition* FF to building graph. It gets input flow and two integer numbers "N" and "N" as parameters. Partition opens new outgoing flow, incoming flow remains open. "N" packets which arrive through incoming flow are remained in this flow, following "M" packets are passed to the new opened flow, following "N" packets remain, etc. If exact numbers are not important it is better to use big values of "N" and "M" instead of small ones for performance reasons. For example it is better to use SetPartitioner(input, 300, 300) instead of SetPartitioner(input, 1, 1) to divide input flow to two parts with half number of packets each.
 
@@ -152,6 +176,20 @@ flow.SystemStart()
 ```
 Note that the same effect will be with two sends and no merges because two sends to one DPDK port will be merged implicitly.
 
+**SetStopper** - func SetStopper(IN *Flow) error - adds *stop* FF to building graph. It gets incoming flow. Stop releases memory of each packet which arrives through incoming flow. Stop is internally implemented as merge with trash buffer. So any number of stops require only one CPU core for freeing trash buffer.
+
+In the following example half (not each second) of incoming packet will be removed
+```golang
+flow.SystemInit(nil)
+inputFlow, _ := flow.SetReceiver(0)
+halfFlow, _ := flow.SetPartitioner(inputFlow, 300, 300)
+flow.SetStopper(halfFlow)
+flow.SetSender(inputFlow, 1)
+flow.SystemStart()
+```
+
+<a name="udf"/>
+
 ## Used defined functions
 Instead of unconditionally receive, send and shuffle packets user can define its own algorithms for packet processing called User Defined Functions (UDF). UDFs are functions which deal with one packet or vector of packets in opposite to FFs which deal with packets flows. UDFs are defined by the developer and are inserted into packet processing graph with the help of special FFs. These FFs implicitly extract single packet or vector of packets from a flow and pass a pointer to it to the UDF as an argument. UDF type is strictly controlled by FF that adds it to a graph.
 
@@ -161,39 +199,110 @@ All UDFs (except split) can proceed packets in vector mode. This means that UDF 
 
 All UDFs use additional context parameter (can be nil). This parameter is used for some global environment and is passed to UDF as well as packet data. Context is an interface defined by developer, which should have Copy and Delete methods. Copy method is called before any FF cloning to make sure that all clones will have separate copies of context. Delete method is called after stopping any clone at its context.
 
-All UDFs (and also some functions described above) can be cloned. See this in TODO
+All UDFs (and also some functions described above) can be cloned. See this chapter TODO
 
-### Partitioning flow
+All packet representation which UDFs work with defined in "packet" package - "github.com/intel-go/nff-go/package"
 
-Besides unconditional *partition* FF, NFF-GO provides two conditional UDFs for partition a flow.
+<a name="divide"/>
 
-**SetSeparator** - func SetSeparator(IN *Flow, separateFunction SeparateFunction, context UserContext) (OUT *Flow, err error) -  adds *separate* FF to building graph. It gets input flow, UDF which returns Boolean value and context. SetSeparator opens new outgoing flow for rejected packets (incoming flow remains open). Each packet which arrives through incoming flow remains in it if it is accepted (UDF returns true) and is sent to new opened flow if it is rejected (UDF returns false)
+### Divide flow
 
-TODO ...
+Besides unconditional *partition* FF, NFF-GO provides two (three with vector versions) conditional UDFs for division a flow.
 
--   **SetSplitter,** "*split*" FF gets input flow, UDF "SplitFunction", which returns an unsigned integer value which is treated as a number of next flow, and the number of output flows. FF creates requested a number of output flows. Each packet which arrives through input flow is sent to one of the created flows based on its UDF output value. Input flow is closed.
+**SetSeparator** - func SetSeparator(IN *Flow, separateFunction SeparateFunction, context UserContext) (OUT *Flow, err error) -  adds *separate* FF to building graph. It gets input flow, UDF which returns Boolean value and context. SetSeparator opens new outgoing flow for rejected packets (incoming flow remains open). Each packet which arrives through incoming flow remains in it if it is accepted (UDF returns true) and is sent to new opened flow if it is rejected (UDF returns false).
 
-### Handling packets
+In the following example all IPv6 packets will be sent to second DPDK port
+```golang
+package main
+import "github.com/intel-go/nff-go/flow"
+import "github.com/intel-go/nff-go/packet"
+func main() {
+        flow.SystemInit(nil)
+        inputFlow, _ := flow.SetReceiver(0)
+        IPv6Flow, _ := flow.SetSeparator(inputFlow, checkIPv6Packets, nil)
+        flow.SetSender(inputFlow, 1)
+        flow.SetSender(IPv6Flow, 2)
+        flow.SystemStart()
+}
+func checkIPv6Packets (current *packet.Packet, c *flow.Context) bool {
+        if current packet is IPv6 {
+                return false
+        }
+        return true
+}
+```
+You can find packet parsing functions, access control list rules and other information with corresponding examples in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
+TODO Vector variant
 
--   **SetHandler,** "*handle*" FF gets input flow and UDF "HandleFunction". Each packet which arrives through input flow is
-    handled inside UDF and then passed next through input flow. If the developer needs to drop some packets while processing he can pass  UDF "SeparateFunction" instead of "HandleFunction". In this case, all packets which have "reject" UDF return value will be automatically dropped and only accepted packets will be passed next through input flow.
+**SetSplitter** - func SetSplitter(IN *Flow, splitFunction SplitFunction, flowNumber uint, context UserContext) (OutArray [](*Flow), err error) - adds *split*" FF to building graph. It gets input flow, UDF which returns an unsigned integer value and a number of output flows. SetSplitter creates requested number of outgoing flows (incoming flow is closed). Each packet which arrives through incoming flow is sent to one of the created flows based on UDF output value which is treated as a number of next flow. Returning value greater than requested number of flows is forbidden but unchecked for performance reasons.
 
-### Generating packets
+The following example shows splitting input packets based on their IPv4 addresses
+```golang
+func main() {
+        flow.SystemInit(nil)
+        inputFlow, _ := flow.SetReceiver(0)
+        outputFlows, _ := flow.SetSplitter(inputFlow, checkIPv4, nil, 4)
+        flow.SetStopper(outputFlows[0]
+        for i := 1; i < 4; i++ {
+                flow.SetSender(outputFlows[i], i)
+        }
+        flow.SystemStart()
+}
+func checkIPv4 (current *packet.Packet, c *flow.Context) uint {
+        if current packet is not IPv4 {
+                return 0
+        } else if current packet ipv4 > 111.000.000.000
+                return 1
+        } else if current packet ipv4 > 222.000.000.000
+                return 2
+        }
+        return 3
+}
+```
 
- "*generate*" FF gets UDF "GenerateFunction" which receives an empty packet at each iteration and fills it according to developer requirements, target speed measured in packets per second. If this speed is equal to zero function will issue a packet when UDF is ready otherwise it will be cloned to achieve requested speed. The function creates output flow, then each packet that is issued by UDF is passed to created flow.
+<a name="handle"/>
 
--   HandleFunction: gets packet pointer and context. Returns nothing
-    -   Can be used in "*handle*" FF, "*generate*" FF (packet is empty)
--   VectorHandleFunction: gets slice of packet pointers, number of packets in slice and context. Returns nothing
-    -   Can be used in "*handle*" FF, "*generate*" FF (packets are empty)
--   SeparateFunction: gets packet pointer and context. Returns bool
-    -   Can be used in "*separate*" FF, "*handle*" FF
--   VectorSeparateFunction: gets slice of packet pointers, slice of
-    output bools, number of packets in slice and context. Returns
-    nothing, fills output bool parameter
-    -   Can be used in "*separate*" FF, "*handle*" FF
--   SplitFunction: gets packet pointer and context. Returns number of output flow
-    -   Can be used in "*split*" FF
+### Handle packets
 
-# Next
-The next step is implementing chosen user-defined functions. It should be done according to particular tasks with the help of provided helper functions - see chapter [Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
+Two (four with vector versions) UDFs is provided for handling packets without changing packet flows.
+
+TODO...
+
+**SetHandler** "*handle*" FF gets input flow and UDF "HandleFunction". Each packet which arrives through input flow is handled inside UDF and then passed next through input flow. If the developer needs to drop some packets while processing he can pass  UDF "SeparateFunction" instead of "HandleFunction". In this case, all packets which have "reject" UDF return value will be automatically dropped and only accepted packets will be passed next through input flow.
+
+**SetHandler** "*handle*" FF gets input flow and UDF "HandleFunction". Each packet which arrives through input flow is handled inside UDF and then passed next through input flow. If the developer needs to drop some packets while processing he can pass  UDF "SeparateFunction" instead of "HandleFunction". In this case, all packets which have "reject" UDF return value will be automatically dropped and only accepted packets will be passed next through input flow.
+
+<a name="generate"/>
+
+### Generate packets
+
+User can generate packets with the help of next two (three with vector versions) functions.
+
+**SetGenerator** - func SetGenerator(f GenerateFunction, context UserContext) (OUT *Flow) - adds "*generate*" FF to building graph. It gets UDF which receives an empty packet at each iteration and fills it according to developer requirements and user context. It can be used for pings, chats or other non performance tasks. It will not be cloned and can include sleeps inside.
+
+**SetFastGenerator** - func SetFastGenerator(f GenerateFunction, targetSpeed uint64, context UserContext) (OUT *Flow, tc chan uint64, err error) - adds *fast generate* FF to building graph. It gets UDF which receives an empty packet at each iteration and fills it according to developer requirements, target speed measured in packets per second and user context. At any time scheduler tries to achieve requested speed (from both sides - not slower, not faster). Should not contain any "wait" functionality because it will be cloned. SetFastGenerator returned uint64 channel which can be used to change current target speed. As speed is changed iteratively expect some delays. Also expect that at first moment function will work with fastest possible speed so if you request slow speed it will be above expectations for first second.
+
+The following example shows high performance packet generator with slow sporadic generator for ping information
+```golang
+func main() {
+        flow.SystemInit(nil)
+        fastFlow, _, _:= flow.SetFastGenerator(perf, 10000, nil)
+        slowFlow := flow.SetGenerator(gen, nil)
+        flow.SetSender(fastFlow, 0)
+        flow.SetSenderOS(slowFlow, "eth7")
+        flow.SystemStart()
+}
+func perf (current *packet.Packet, c *flow.Context) {
+        current = random data
+}
+func gen (current *packet.Packet, c *flow.Context) {
+        sleep(5 seconds)
+        current = "Everything successful"
+}
+```
+TODO vector version
+
+Besides these three function developer can generate packets inside all other UDF functions and send them directly to DPDK port to answer ARP or ICMP requests. These functions are not connected with the graph and are covered in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
+
+# Next step
+The next step is implementing chosen UDFs. It should be done according to particular tasks with the help of provided helper functions - see [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
