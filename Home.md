@@ -2,7 +2,7 @@
 ## [What is it? (TODO currently empty)]()
 ## [Tutorials (TODO currently empty)]()
 ## [Examples (TODO currently empty)]()
-## [Installation (TODO currently empty)]()
+## [Installation](https://github.com/intel-go/nff-go/wiki/Installation)
 
 # How to Build NFF-Go
 ## [Guide on Building Packet Processing Graph](https://github.com/intel-go/nff-go/wiki/Guide-on-Building-Packet-Processing-Graph)
