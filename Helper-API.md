@@ -10,10 +10,10 @@ There are two main steps of developing network function using NFF-GO
   - [Access control lists (ACL)](#acl)
   - [Longest prefix match (LPM)](#lpm)
   - [Checksum](#checksum)
-- [VLAN, ARP, ICMP, GTP, GRE, MPLS packets](#other)
-  - [VLAN tags](#vlan)
+- [ARP, ICMP, VLAN, GTP, GRE, MPLS packets](#other)
   - [ARP packets](#arp)
   - [ICMP packets](#icmp)
+  - [VLAN tags](#vlan)
   - [GTP packets](#gtp)
   - [GRE packets](#gre)
   - [MPLS packets](#mpls)
@@ -41,44 +41,43 @@ All UDFs get a pointer to the packet. If it is a first UDF in a flow packet is u
 The first variant of parsing: "Parse" packet methods will set appropriate packet structure fields and must be called before any "Get" methods of corresponding levels. "Get" methods check exact protocol (with performance penalty for checking) and return either this protocol header or nil. "Get\_NoCheck" methods convert some packet data to required protocol header without checking (no performance penalties), however, they should be used only after condition from normal "Get" methods.
 Methods for L4 level should be called only after methods for L3 level.
 
--   **ParseL3** -- Should be first called method for L3 level, set L3 field in proceeding packet structure
+-   **ParseL3** - sets L3 field. **Should be first called method for L3 level**
 
--   **GetIPv4** -- Return IPv4 header of proceeding packet or nil if this packet is not IPv4
--   **GetIPv4NoCheck** -- Return IPv4 header without checking, no nil, can return garbage
+-   **GetIPv4** - returns IPv4 header of packet or nil if this packet is not IPv4
+-   **GetIPv4NoCheck** - returns IPv4 header without checking, can return garbage
 
-    -   **ParseL4ForIPv4** -- Should be first called method for L4 level of IPv4 packet, set L4 field
+    -   **ParseL4ForIPv4** - sets L4 field. **Should be first called method for L4 level of IPv4 packet**
 
-    -   **GetTCPForIPv4** -- Return TCP header of proceeding IPv4 packet or nil if this packet is not TCP
-    -   **GetTCPForIPv4NoCheck** -- Return TCP header without checking, no nil, can return garbage
+    -   **GetTCPForIPv4** - returns TCP header of IPv4 packet or nil if this packet is not TCP
+    -   **GetTCPForIPv4NoCheck** - returns TCP header without checking, can return garbage
 
-    -   **GetUDPForIPv4** -- Return UDP header of proceeding IPv4 packet or nil if this packet is not UDP
-    -   **GetUDPForIPv4NoCheck** -- Return UDP header without checking, no nil, can return garbage
+    -   **GetUDPForIPv4** - returns UDP header of IPv4 packet or nil if this packet is not UDP
+    -   **GetUDPForIPv4NoCheck** - returns UDP header without checking, can return garbage
 
--   **GetIPv6** -- Return IPv6 header of proceeding packet or nil if this packet is not IPv6
+-   **GetIPv6** - returns IPv6 header of packet or nil if this packet is not IPv6
+-   **GetIPv6NoCheck** - returns IPv6 header without checking, not nil, can return garbage
 
-    **GetIPv6NoCheck** -- Return IPv6 header without checking, not nil, can return garbage
+    -   **ParseL4ForIPv6** - sets L4 field. **Should be first called method for L4 level of IPv6 packet**
 
-    -   **ParseL4ForIPv6** -- Should be first called method for L4 level of IPv6 packet, set L4 field
+    -   **GetTCPForIPv6** - returns TCP header of IPv6 packet or nil if this packet is not TCP
+    -   **GetTCPForIPv6NoCheck** - returns TCP header without checking, not nil. Can return garbage
 
-    -   **GetTCPForIPv6** -- Return TCP header of proceeding IPv6 packet or nil if this packet is not TCP
-    -   **GetTCPForIPv6NoCheck** -- Return TCP header without checking, not nil. Can return garbage
-
-    -   **GetUDPForIPv6** -- Return UDP header of proceeding IPv6 packet or nil if this packet is not UDP
-    -   **GetUDPForIPv6NoCheck** -- Return UDP header without checking, no nil, can return garbage
+    -   **GetUDPForIPv6** - returns UDP header of IPv6 packet or nil if this packet is not UDP
+    -   **GetUDPForIPv6NoCheck** - returns UDP header without checking, no nil, can return garbage
 
 The second variant of parsing: Use of "ParseAll" functions. These functions return pointers to all known protocol headers, all of them will be "nil" except packet protocol:
 
--   **ParseAllKnownL3** -- returns IPv4, IPv6 and ARP headers' pointers, non-nil of the packet is of this protocol
+-   **ParseAllKnownL3** - returns IPv4, IPv6 and ARP headers' pointers, non-nil of the packet is of this protocol
 
--   **ParseAllKnownL4ForIPv4** -- returns TCP, UDP and ICMP headers or nil if the packet doesn't have this protocol
+-   **ParseAllKnownL4ForIPv4** - returns TCP, UDP and ICMP headers or nil if the packet doesn't have this protocol
 
--   **ParseAllKnownL4ForIPv6** -- returns TCP, UDP and ICMP headers or nil if the packet doesn't have this protocol
+-   **ParseAllKnownL4ForIPv6** - returns TCP, UDP and ICMP headers or nil if the packet doesn't have this protocol
 
 For higher protocols developer can use the following methods:
 
--   **ParseL7** -- gets all supported protocol ID. Sets Data pointer to data after L4 protocol, returns nothing
+-   **ParseL7** - gets all supported protocol ID. Sets Data pointer to data after L4 protocol, returns nothing
 
--   **ParseData** -- sets Data pointer to data after L4 protocol. Parses the whole packet from L2. Returns 0 for success and -1 for fail
+-   **ParseData** - sets Data pointer to data after L4 protocol. Parses the whole packet from L2. Returns 0 for success and -1 for fail
 
 -   **GetPacketPayload**
 
@@ -92,19 +91,19 @@ Developer can simply copy required bytes inside packet:
 
 Or there are several functions which will prepare a packet for filling. All of them get a length and empty packet and returns success or fail. Preparation means a set up all basic protocol fields and parses appropriate L3, L4 and Data pointers:
 
--   **InitEmptyPacket** -- Prepares packet for filling as Ethernet packet
+-   **InitEmptyPacket** - Prepares packet for filling as Ethernet packet
 
--   **InitEmptyIPv4Packet** -- Prepares packet for filling as IPv4 packet
+-   **InitEmptyIPv4Packet** - Prepares packet for filling as IPv4 packet
 
--   **InitEmptyIPv6Packet** -- Prepares packet for filling as IPv6 packet
+-   **InitEmptyIPv6Packet** - Prepares packet for filling as IPv6 packet
 
--   **InitEmptyIPv4TCPPacket** -- Prepares packet for filling as IPv4/TCP packet
+-   **InitEmptyIPv4TCPPacket** - Prepares packet for filling as IPv4/TCP packet
 
--   **InitEmptyIPv4UDPPacket** -- Prepares packet for filling as IPv4/UDP packet
+-   **InitEmptyIPv4UDPPacket** - Prepares packet for filling as IPv4/UDP packet
 
--   **InitEmptyIPv6TCPPacket** -- Prepares packet for filling as IPv6/TCP packet
+-   **InitEmptyIPv6TCPPacket** - Prepares packet for filling as IPv6/TCP packet
 
--   **InitEmptyIPv6UDPPacket** -- Prepares packet for filling as IPv6/UDP packet
+-   **InitEmptyIPv6UDPPacket** - Prepares packet for filling as IPv6/UDP packet
 
 After these functions developer should fill custom protocol fields like addresses and ports.
 
@@ -112,15 +111,15 @@ After these functions developer should fill custom protocol fields like addresse
 
 ## Access control lists (ACL)
 
-The developer can compare packets manually after parsing. Besides that YANFF allows usage of automatic comparison like access control lists -- ACL. YANFF has an abstraction for rules which can be created via three functions:
+The developer can compare packets manually after parsing. Besides that YANFF allows usage of automatic comparison like access control lists - ACL. YANFF has an abstraction for rules which can be created via three functions:
 
--   **GetL2ACLFromJSON** -- gets filename of JSON structured file with L2 rules, returns created L2Rules
+-   **GetL2ACLFromJSON** - gets filename of JSON structured file with L2 rules, returns created L2Rules
 
--   **GetL2ACLFromORIG** -- gets filename of tuple structured file with L2 rules, returns created L2Rules
+-   **GetL2ACLFromORIG** - gets filename of tuple structured file with L2 rules, returns created L2Rules
 
--   **GetL3ACLFromJSON** -- gets filename of JSON structured file with L3 and L4 rules, returns created L3Rules
+-   **GetL3ACLFromJSON** - gets filename of JSON structured file with L3 and L4 rules, returns created L3Rules
 
--   **GetL3ACLFromORIG** -- gets filename of tuple structured file with L3 and L4 rules, returns created L3Rules
+-   **GetL3ACLFromORIG** - gets filename of tuple structured file with L3 and L4 rules, returns created L3Rules
 
 JSON structured file is a simple JSON, tuple structured file uses the following structure:
 
@@ -134,13 +133,13 @@ JSON structured file is a simple JSON, tuple structured file uses the following 
 
 These construction functions can be used in a separate goroutine for dynamically changing ACLs. Four packet methods can be used after rules construction:
 
--   **L2ACLpermit** -- gets L2Rules. Returns accept or reject for proceeding packet
+-   **L2ACLpermit** - gets L2Rules. Returns accept or reject for packet
 
--   **L2ACLport** -- gets L2Rules. Returns output number for proceeding packet (0 for rejected packets)
+-   **L2ACLport** - gets L2Rules. Returns output number for packet (0 for rejected packets)
 
--   **L3ACLpermit** -- gets L3Rules. Returns accept or reject for proceeding packet
+-   **L3ACLpermit** - gets L3Rules. Returns accept or reject for packet
 
--   **L3ACLport** -- gets L3Rules. Returns output number for proceeding packet (0 for rejected packets)
+-   **L3ACLport** - gets L3Rules. Returns output number for packet (0 for rejected packets)
 
 Permit functions are expected to be used in "*separate*" FFs, port functions are expected to be used in "*split*" FFs. Important note: packets cannot be parsed before using ACL functions. Parsing will be automatic.
 
@@ -158,81 +157,34 @@ Checksums can be calculated by software implemented functions or can be offloade
 
 Set of functions for software checksum calculation include the following functions:
 
--   **CalculateIPv4Checksum** -- gets pointer to IPv4 header. Returns checksum of IPv4 header.
+-   **CalculateIPv4Checksum** - gets pointer to IPv4 header. Returns checksum of IPv4 header.
 
--   **CalculateIPv4TCPChecksum** -- gets pointers to IPv4 and TCP headers and unsafe.Pointer to packet data. Data pointer should point to end of minimal TCP header because TCP options are considered as part of data. Returns TCP checksum.
+-   **CalculateIPv4TCPChecksum** - gets pointers to IPv4 and TCP headers and unsafe.Pointer to packet data. Data pointer should point to end of minimal TCP header because TCP options are considered as part of data. Returns TCP checksum.
 
--   **CalculateIPv6TCPChecksum** -- gets pointers to IPv6 and TCP headers and unsafe.Pointer to packet data. Data pointer should point to end of minimal TCP header because TCP options are considered as part of data. Returns TCP checksum.
+-   **CalculateIPv6TCPChecksum** - gets pointers to IPv6 and TCP headers and unsafe.Pointer to packet data. Data pointer should point to end of minimal TCP header because TCP options are considered as part of data. Returns TCP checksum.
 
--   **CalculateIPv4UDPChecksum --** gets pointers to IPv4 and UDP headers and unsafe.Pointer to packet data. Returns UDP checksum.
+-   **CalculateIPv4UDPChecksum** - gets pointers to IPv4 and UDP headers and unsafe.Pointer to packet data. Returns UDP checksum.
 
--   **CalculateIPv6UDPChecksum** -- gets pointers to IPv6 and UDP headers and unsafe.Pointer to packet data. Returns UDP checksum.
+-   **CalculateIPv6UDPChecksum** - gets pointers to IPv6 and UDP headers and unsafe.Pointer to packet data. Returns UDP checksum.
 
 ### Hardware checksum
 TODO: checksum flags setting
 
 Hardware checksum offloading requires pre-calculation of pseudo-header checksums. Set of functions for calculation of pseudo-header checksums include the following functions:
 
--   **CalculatePseudoHdrIPv4TCPCksum --** gets pointer to IPv4 header. Returns separately computed checksum for TCP pseudo-header for case if L3 protocol is IPv4.
+-   **CalculatePseudoHdrIPv4TCPCksum** - gets pointer to IPv4 header. Returns separately computed checksum for TCP pseudo-header for case if L3 protocol is IPv4.
 
--   **CalculatePseudoHdrIPv4UDPCksum --** gets pointers to IPv4 and UDP headers. Returns separately computed checksum for UDP pseudo-header for the case if L3 protocol is IPv4.
+-   **CalculatePseudoHdrIPv4UDPCksum** - gets pointers to IPv4 and UDP headers. Returns separately computed checksum for UDP pseudo-header for the case if L3 protocol is IPv4.
 
--   **CalculatePseudoHdrIPv6TCPCksum** -- gets pointer to IPv6 header. Returns separately computed checksum for UDP pseudo-header for case if L3 protocol is IPv6.
+-   **CalculatePseudoHdrIPv6TCPCksum** - gets pointer to IPv6 header. Returns separately computed checksum for UDP pseudo-header for case if L3 protocol is IPv6.
 
--   **CalculatePseudoHdrIPv6UDPCksum --** gets pointers to IPv6 and UDP headers. Returns separately computed checksum for UDP pseudo-header for a case if L3 protocol is IPv6.
+-   **CalculatePseudoHdrIPv6UDPCksum** - gets pointers to IPv6 and UDP headers. Returns separately computed checksum for UDP pseudo-header for a case if L3 protocol is IPv6.
 
--   **SetPseudoHdrChecksum** -- gets pointer to packet. Makes pre-calculation of pseudo header checksum. Separately computes checksum for required pseudo-header and writes result to correct place.
+-   **SetPseudoHdrChecksum** - gets pointer to packet. Makes pre-calculation of pseudo header checksum. Separately computes checksum for required pseudo-header and writes result to correct place.
 
 <a name="other"/>
 
-# VLAN, ARP, ICMP, GTP, GRE, MPLS packets
-
-<a name="vlan"/>
-
-## VLAN tags
-
-NFF-GO provides several packet methods for dealing with VLAN tagged packets:
-
--   **AddVLANTag** -- gets tag and inserts it in proceeding packet
-
--   **ParseL3CheckVLAN** -- parses L3 taking VLAN tag into account. If a tag is present return VLAN header structure.
-
--   **GetIPv4CheckVLAN** -- returns parsed L3 as IPv4 taking VLAN tag into account
-
--   **GetIPv6CheckVLAN** -- returns parsed L3 as IPv4 taking VLAN tag into account
-
--   **ParseAllKnownL3CheckVLAN** -- returns all known protocols taking VLAN tag into account
-
--   **GetEtherType** -- returns EtherType taking VLAN tag into account VLAN header can be taken not only via ParseL3CheckVLAN method but also with two special methods:
-
--   **GetVLAN** -- returns VLAN header structure if present
-
--   **GetVLANNoCheck** -- returns VLAN header structure or something at its place
-
-VLAN header has itself methods:
-
--   **GetVLANTag** -- returns tag
-
--   **SetVLANTag** -- gets tag and fills VLAN header structure with it
-
-<a name="icmp"/>
-
-## ICMP packets
-    -   **GetICMPForIPv4** -- Return ICMP header of proceeding IPv4 packet or nil if this packet is not ICMP
-
-        **GetICMPForIPv4NoCheck** -- Return ICMP header without checking, no nil, can return garbage
-
--   **CalculateIPv4ICMPChecksum --** gets pointers to IPv4 and ICMP headers. Returns ICMP checksum. Before calling this function make sure that ICMP L4 checksum is set to zero, otherwise you can get a wrong calculation.
-
--   **CalculateIPv6ICMPChecksum --** gets pointers to IPv6 and ICMP headers. Returns ICMP checksum.
-
--   **InitEmptyIPv4ICMPPacket** -- Prepares packet for filling as IPv4/ICMP packet
-
--   **InitEmptyIPv6ICMPPacket** -- Prepares packet for filling as IPv6/ICMP packet
-
-    -   **GetICMPForIPv6** -- Return ICMP header of proceeding IPv6 packet or nil if this packet is not ICMP
-
-        **GetICMPForIPv6NoCheck** -- Return ICMP header without checking, no nil, can return garbage
+# ARP, ICMP, VLAN, GTP, GRE, MPLS packets
 
 <a name="arp"/>
 
@@ -241,7 +193,7 @@ VLAN header has itself methods:
 A developer can deal with ARP headers by general packet parsing functions: **GetARP**, **GetARPNoCheck**, **ParseAllKnownL3** and **InitEmptyARPPacket** described earlier. Besides, developer can use additional functions for initiating ARP requests and answers. These functions fills empty packet inside generate UDF with appropriate
 information:
 
--   **InitEmptyARPPacket** -- Prepares packet for filling as ARP packet by below functions
+-   **InitEmptyARPPacket** - Prepares packet for filling as ARP packet by below functions
 
 -   **InitARPRequestPacket** add description, parameters and used structures
 
@@ -251,11 +203,57 @@ information:
 
 -   **InitGARPAnnouncementReplyPacket** add description, parameters and used structures
 
--   **GetARP** -- Return ARP header of proceeding packet or nil is this is not ARP (also see ARP session below)
+-   **GetARP** - returns ARP header of proceeding packet or nil is this is not ARP
 
--   **GetARPNoCheck** -- Return ARP header without checking, no nil, can return garbage
+-   **GetARPNoCheck** - returns ARP header without checking, can return garbage
 
--   **GetARPCheckVLAN** -- returns parsed L3 as IPv4 taking VLAN tag into account
+<a name="icmp"/>
+
+## ICMP packets
+-   **GetICMPForIPv4** - returns ICMP header of IPv4 packet or nil if this packet is not ICMP
+-   **GetICMPForIPv4NoCheck** - returns ICMP header without checking, can return garbage
+-   **GetICMPForIPv6** - returns ICMP header of IPv6 packet or nil if this packet is not ICMP
+-   **GetICMPForIPv6NoCheck** - returns ICMP header without checking, can return garbage
+
+-   **CalculateIPv4ICMPChecksum** - gets pointers to IPv4 and ICMP headers. Returns ICMP checksum. Before calling this function make sure that ICMP L4 checksum is set to zero, otherwise you can get a wrong calculation.
+
+-   **CalculateIPv6ICMPChecksum** - gets pointers to IPv6 and ICMP headers. Returns ICMP checksum.
+
+-   **InitEmptyIPv4ICMPPacket** - Prepares packet for filling as IPv4/ICMP packet
+
+-   **InitEmptyIPv6ICMPPacket** - Prepares packet for filling as IPv6/ICMP packet
+
+TODO: Special for IPv6 ICMP
+
+<a name="vlan"/>
+
+## VLAN tags
+
+NFF-GO provides several packet methods for dealing with VLAN tagged packets:
+
+-   **AddVLANTag** - gets tag and inserts it in packet
+
+-   **ParseL3CheckVLAN** - parses L3 taking VLAN tag into account. If a tag is present return VLAN header structure.
+
+-   **GetIPv4CheckVLAN** - returns parsed L3 as IPv4 taking VLAN tag into account
+
+-   **GetIPv6CheckVLAN** - returns parsed L3 as IPv6 taking VLAN tag into account
+
+-   **GetARPCheckVLAN** - returns parsed L3 as ARP taking VLAN tag into account
+
+-   **ParseAllKnownL3CheckVLAN** - returns all known protocols taking VLAN tag into account
+
+-   **GetEtherType** - returns EtherType taking VLAN tag into account VLAN header can be taken not only via ParseL3CheckVLAN method but also with two special methods:
+
+-   **GetVLAN** - returns VLAN header structure if present
+
+-   **GetVLANNoCheck** - returns VLAN header structure or something at its place
+
+VLAN header has itself methods:
+
+-   **GetVLANTag** - returns tag
+
+-   **SetVLANTag** - gets tag and fills VLAN header structure with it
 
 <a name="gtp"/>
 
@@ -280,35 +278,35 @@ TODO
 
 ## Parsing
 
--   **StartAtOffset** -- returns pointer to processing packet data start
+-   **StartAtOffset** - returns pointer to processing packet data start
 
 <a name="length"/>
 
 ## Packet Length
 
--   **GetPacketLen** -- returns full length of packet (sums of length for reassembled packets)
+-   **GetPacketLen** - returns full length of packet (sums of length for reassembled packets)
 
--   **GetPacketSegmentLen** -- returns legth of current packet segment (full length for non-reassembled packets)
+-   **GetPacketSegmentLen** - returns legth of current packet segment (full length for non-reassembled packets)
 
 <a name="encap"/>
 
 ## Encapsulation/Decapsulation
 
--   **EncapsulateHead** -- gets start and length of added segment. Encapsulate by shifting packet head
+-   **EncapsulateHead** - gets start and length of added segment. Encapsulate by shifting packet head
 
--   **EncapsulateTail** -- gets start and length of added segment.  Encapsulate by shifting packet tail
+-   **EncapsulateTail** - gets start and length of added segment.  Encapsulate by shifting packet tail
 
--   **DecapsulateHead** -- gets start and length of the removed segment.  Decapsulate by shifting packet head
+-   **DecapsulateHead** - gets start and length of the removed segment.  Decapsulate by shifting packet head
 
--   **DecapsulateTail** -- gets start and length of the removed segment.  Decapsulate by shifting packet tail
+-   **DecapsulateTail** - gets start and length of the removed segment.  Decapsulate by shifting packet tail
 
 <a name="changing"/>
 
 ## Changing
 
--   **GetRawPacketBytes** -- returns slice with all packet data
+-   **GetRawPacketBytes** - returns slice with all packet data
 
--   **PacketBytesChange** -- gets start and slice of new bytes. Writes  given bytes into the packet
+-   **PacketBytesChange** - gets start and slice of new bytes. Writes  given bytes into the packet
 
 
 <a name="creating"/>
@@ -329,13 +327,13 @@ TODO
 
 ## Endian and conversions
 
--   **SwapBytesUint16** -- swap uint16 for switching between big/little endian
+-   **SwapBytesUint16** - swaps uint16 for switching between big/little endian
 
--   **SwapBytesUint32** -- swap uint32 for switching between big/little endian
+-   **SwapBytesUint32** - swaps uint32 for switching between big/little endian
 
--   **BytesToIPv4** -- gets four bytes, returns uint32 which represent IPv4
+-   **BytesToIPv4** - gets four bytes, returns uint32 which represent IPv4
 
--   **IPv4ToBytes** -- gets uint32 which represent IPv4, returns array of four bytes
+-   **IPv4ToBytes** - gets uint32 which represent IPv4, returns array of four bytes
 
 <a name="pcap"/>
 
@@ -343,13 +341,13 @@ TODO
 
 The developer can use "*read*" and "*write*" FFs to create flow from packet trace or dump flow to packet trace automatically. Additionally if developer wants to use [PCAP](https://wiki.wireshark.org/Development/LibpcapFileFormat) files in UDFs directly it is possible to use four methods:
 
--   **WritePcapGlobalHdr** -- gets output file descriptor. Writes global PCAP header into a file.
+-   **WritePcapGlobalHdr** - gets output file descriptor. Writes global PCAP header into a file.
 
--   **WritePcapOnePacket** -- gets output file descriptor. Writes one packet with PCAP header into a file. Should be called after WritePcapGlobalHdr.
+-   **WritePcapOnePacket** - gets output file descriptor. Writes one packet with PCAP header into a file. Should be called after WritePcapGlobalHdr.
 
--   **ReadPcapGlobalHdr --** gets input file descriptor and pointer to PcapGlobHdr struct (which is global PCAP header representation according to PCAP format specification). The function reads global PCAP header from a file into given struct.
+-   **ReadPcapGlobalHdr** - gets input file descriptor and pointer to PcapGlobHdr struct (which is global PCAP header representation according to PCAP format specification). The function reads global PCAP header from a file into given struct.
 
--   **ReadPcapOnePacket --** gets input file descriptor. Read one packet with PCAP header from a file. Returns true if the end of file is reached.  Should be called after ReadPcapGlobalHdr.
+-   **ReadPcapOnePacket** - gets input file descriptor. Read one packet with PCAP header from a file. Returns true if the end of file is reached.  Should be called after ReadPcapGlobalHdr.
 
 <a name="gopacket"/>
 
