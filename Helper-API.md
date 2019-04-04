@@ -128,7 +128,27 @@ Permit functions are expected to be used in "*separate*" FFs, port functions are
 <a name="lpm"/>
 
 ## Longest prefix match (LPM)
-TODO
+-  **CreateLPM** - creates LPM table
+-  **Add** - adds rule with given IPv4 address, depth (number of significant bits) and next hop
+-  **Lookup** - returns next hop identifier for given IPv4 address
+-  **Delete** - removes rule with given IPv4 address and depth
+-  **Free** - for better performance LPM tables are stored in C memory, GO garbage collector can't remove them, so LPM entity should be freed after work done.
+```golang
+func init() {
+        lpm = CreateLPM("newLPMTable", 0 /*socket*/, 100 /*max number of rules*/, 256*256)
+        lpm.Add(ip, mask_len, next_hop)
+}
+func route(pkt *packet.Packet, context flow.UserContext) bool {
+	pkt.ParseL3()
+	ipv4 := pkt.GetIPv4()
+        if ipv4 == nil || lpm.Lookup(ipv4.DstAddr, &ipv4.DstAddr) == false {
+		return false
+	}
+	return true
+}
+```
+
+TODO: check this
 
 <a name="checksum"/>
 
@@ -295,8 +315,26 @@ TODO
 
 ## Direct sending
 If it is required to create and send packet outside packet processing graph developer can use following functions. This can be used for answering ARP or ICMP requests. It is forbidden to use these functions to add new packets inside graph or send them to ports that are not mentioned in input functions.
--   **NewPacket** - TODO
--   **SendPacket** - TODO
+
+**NewPacket** - returns empty non-initialized packet. This function is not optimized for performance. Packet should be initialized via Init... functions like in *generate* FFs.
+
+**SendPacket** - gets DPDK port number as a parameter and sends packet to this port. System should have at least one SetReceiver or SetSender at this port. This function is not performance optimized and packets which are sent through this function are not counted by counters.
+
+Following *handle drop* user defined function checks each packet to be ARP request and replays it.
+```golang
+func handleARP(pkt *packet.Packet, context flow.UserContext) bool {
+	pkt.ParseL3()
+	arp := pkt.GetARP()
+	if arp != nil && packet.SwapBytesUint16(arp.Operation) == packet.ARPRequest {
+		answerPacket, _ := packet.NewPacket()
+		packet.InitARPReplyPacket(answerPacket, SrcMACAddress, arp.SHA,
+					packet.ArrayToIPv4(arp.TPA), packet.ArrayToIPv4(arp.SPA))
+		answerPacket.SendPacket(0)
+		return false
+	}
+	return true
+}
+```
 
 <a name="convertions"/>
 
