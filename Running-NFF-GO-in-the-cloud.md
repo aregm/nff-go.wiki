@@ -1,4 +1,12 @@
-Short instruction on how to run NFF-Go on AWS
+NFF-GO was checked to be run on AWS and Azure. Running on GCP is in project.
+
+##### Table of Contents  
+- [AWS](#aws)
+- [Azure](#azure)
+
+<a name="aws"/>
+
+# How to run NFF-Go on AWS
 
 ### Preparation.
 Run needed AWS EC2 instance, connect to it and attach needed interfaces (they will be under DPDK driver).
@@ -79,3 +87,9 @@ Network devices using kernel driver
 ===================================
 0000:04:00.0 'Device ec20' if=eth0 drv=ena unused=igb_uio *Active*
 ```
+
+<a name="azure"/>
+
+# How to run NFF-Go on Azure
+
+TODO
