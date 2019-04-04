@@ -1,8 +1,8 @@
 # Quick start
-## [What is it? (TODO currently empty)]()
-## [Tutorials (TODO currently empty)]()
-## [Examples (TODO currently empty)]()
-## [Installation (TODO currently empty)]()
+## [What is it? (TODO empty)]()
+## [Tutorials (TODO empty)]()
+## [Examples (TODO empty)]()
+## [Installation (TODO empty)]()
 
 # How to Build NFF-Go
 ## [Building Packet Processing Graph](https://github.com/intel-go/nff-go/wiki/Building-Packet-Processing-Graph)
@@ -10,21 +10,21 @@
 ## [GoDoc](https://godoc.org/github.com/intel-go/nff-go)
 
 # Deployment
-## [Bare Metal (TODO currently empty)]()
+## [Bare Metal (TODO empty)]()
 ## [VM (Vagrant, LibVirt, VMBox)]()
-## [Cloud (AWS, Azure, GCP) ](https://github.com/intel-go/nff-go/wiki/Running-NFF-GO-on-AWS)
+## [Cloud (AWS, Azure, GCP) ](https://github.com/intel-go/nff-go/wiki/Running-NFF-GO-in-the-cloud)
 
 # Deep Dive
-## [Internal Architecture (TODO currently empty)]()
-## [Performance Optimizations (TODO currently empty)]()
-## [Scheduler (TODO currently empty)]()
+## [Internal Architecture (TODO empty)]()
+## [Performance Optimizations (TODO empty)]()
+## [Scheduler (TODO empty)]()
 ## [Error Handling](https://github.com/intel-go/nff-go/wiki/Error-handling)
-## [Cloud Boundary Node for Horizontal Scaling (TODO currently empty)]()
+## [Cloud Boundary Node for Horizontal Scaling (TODO empty)]()
 
 # Real World Workloads
-## [CG-NAT (TODO currently empty)]()
-## [PktGen (TODO currently empty)]()
-## [Converged BNG/P-GW for 5G Networks in the Cloud (TODO currently empty)]()
+## [CG-NAT (TODO empty)]()
+## [PktGen (TODO empty)]()
+## [Converged BNG/P-GW for 5G Networks in the Cloud (TODO empty)]()
 ## [Network Address Translation](https://github.com/intel-go/nff-go/wiki/NAT-example)
 
 # Helpful Links
