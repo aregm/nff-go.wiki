@@ -135,8 +135,8 @@ Permit functions are expected to be used in "*separate*" FFs, port functions are
 -  **Free** - for better performance LPM tables are stored in C memory, GO garbage collector can't remove them, so LPM entity should be freed after work done.
 ```golang
 func init() {
-        lpm = CreateLPM("newLPMTable", 0 /*socket*/, 100 /*max number of rules*/, 256*256)
-        lpm.Add(ip, mask_len, next_hop)
+        lpm = packet.CreateLPM("newLPMTable", 0 /*socket*/, 100 /*max number of rules*/, 256*256)
+        lpm.Add(types.BytesToIPv4(22, 33, 44, 55), 32, types.BytesToIPv4(66, 77, 88, 99))
 }
 func route(pkt *packet.Packet, context flow.UserContext) bool {
 	pkt.ParseL3()
@@ -147,8 +147,6 @@ func route(pkt *packet.Packet, context flow.UserContext) bool {
 	return true
 }
 ```
-
-TODO: check this
 
 <a name="checksum"/>
 
@@ -391,5 +389,37 @@ Actually temporary headers and parser can be common for all packets processed by
 <a name="timers"/>
 
 # Timers
-User defined functions in packet processing graph is called for each packet or vector of packets. If it is required to call some function without packets developer can use timer notation. For example it can be used to finish TCP connections by timeout or similar tasks.
-TODO
+User defined functions in packet processing graph is called for each packet or vector of packets. If it is required to call some function without packets developer can use timer notation. For example it can be used to finish TCP connections by timeout or similar tasks. Timers are controlled by three following functions:
+
+-  **AddTimer** - gets duration and handler function (handler function should receive context parameter). Returns new timer.
+-  **AddVariant** - adds variant to existing timer (timer must have at least one variant to work). AddVariant gets context which will be passed to handler function from AddTimer. AddVariant returns pointer to bool value which should be set to true every time to prevent invocation of timer (for example for each incoming packet)
+-  **Stop** -  removes timer from list.
+
+It is supposed that all TCP connections will have different timer variants. After timer variant is invocated it is automatically dropped. It is supposed that TCP connection was closed.
+
+The following example shows calling handler function every 2 seconds after last packet arrived.
+```golang
+var t *flow.Timer
+var check *bool
+func main() {
+        flow.SystemInit(nil)
+
+        firstFlow, _ := flow.SetReceiver(0)
+        flow.SetHandler(firstFlow, handler, nil)
+        flow.SetStopper(firstFlow)
+
+        t = flow.AddTimer(2000 /*Milliseconds*/, react)
+        flow.SystemStart()
+}
+func handler(currentPacket *packet.Packet, context flow.UserContext) {
+        if check == nil {
+                check = t.AddVariant(nil)
+        }
+        *check = true
+}
+func react(context flow.UserContext) {
+        fmt.Println("2 seconds after last packet was arrived")
+        // Answer packet or so
+        check = nil
+}
+```
