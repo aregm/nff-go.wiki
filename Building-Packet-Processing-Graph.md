@@ -16,6 +16,7 @@ There are two main steps of developing network function using NFF-GO
     - [Partitioning flow](#divide)
     - [Handling packets](#handle)
     - [Generating packets](#generate)
+    - [Vector variants](#vector)
 - [Next step](#next)
 
 <a name="start"/>
@@ -76,7 +77,7 @@ Input flow functions don't have incoming packet flow. Instead they open outgoing
 <a name="dpdk"/>
 
 ### DPDK port
-Using DPDK pool mode drivers is the fastest way for sending and receiving packets. Beforehand user should attach some NIC ports to DPDK drivers (TODO see Bare metal deployment). After this DPDK will sequentially number these ports and operating system and its tools will not see these ports anymore. Due to DPDK limitations only one application can use DPDK port simultaneously.
+Using DPDK pool mode drivers is the fastest way for sending and receiving packets. Beforehand user should attach some NIC ports to DPDK drivers (See Bare metal deployment chapter (TODO empty)). After this DPDK will sequentially number these ports and operating system and its tools will not see these ports anymore. Due to DPDK limitations only one application can use DPDK port simultaneously.
 
 **SetReceiver** - func SetReceiver(portId uint16) (OUT *Flow, err error) - adds *receive* FF to building graph. It gets DPDK port as a parameter. SetReceiver adds several receive queues to the specified port based on NIC capabilities and scaling tasks, switches RSS (Receive Side Scaling) on. Also at least one send queue will be added to all receive ports to have an opportunity to answer ARP requests. Assigning multiple receives to one port is forbidden and will lead to an error.
 
@@ -220,19 +221,19 @@ Instead of unconditionally receive, send and shuffle packets user can define its
 
 Developer can define any number of UDFs and pass them to corresponding FFs. UDF which is passed to FF will be applied to all packets which flow through this FF. Each piece of raw data will be automatically extracted from incoming flow, transformed to a packet and passed to UDF. After UDF this piece will be automatically passed next to specified flow, the developer should not worry about this. The developer can initialize, read and modify packet data inside UDF, but not delete them. SetStopper or HandleDrop should be used for these purposes.
 
-All UDFs can proceed packets in vector mode. This means that UDF will receive a slice of packet pointers for SIMD processing as well as mask that controlled required packets.
+All UDFs can proceed packets in vector mode. This means that UDF will receive a slice of packet pointers for SIMD processing as well as mask that controlled required packets. See [vector variants](#vector) for details.
 
 All UDFs use additional context parameter (can be nil). This parameter is used for some global environment and is passed to UDF as well as packet data. Context is an interface defined by developer, which should have Copy and Delete methods. Copy method is called before any FF cloning to make sure that all clones will have separate copies of context. Delete method is called after stopping any clone at its context.
 
-All UDFs (and also some functions described above) can be cloned. See chapter about scaling TODO
+All UDFs (and also some functions described above) can be cloned. See chapter about scaling (TODO empty).
 
-All packet representation which UDFs work with defined in "packet" package - "github.com/intel-go/nff-go/package"
+All packet representation which UDFs work with is defined in "packet" package - "github.com/intel-go/nff-go/package". Examples will use pseudo code versions of UDFs. For detailed information about creating UDFs you should see [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API). You will find packet representation, packet parsing functions, access control list rules, multiple supported protocols and other information with corresponding examples there.
 
 <a name="divide"/>
 
 ### Divide flow
 
-Besides unconditional *partition* FF, NFF-GO provides two (four with vector versions) conditional UDFs for division a flow.
+Besides unconditional *partition* FF, NFF-GO provides two conditional UDFs for division a flow.
 
 **SetSeparator** - func SetSeparator(IN *Flow, separateFunction SeparateFunction, context UserContext) (OUT *Flow, err error) -  adds *separate* FF to building graph. It gets input flow, UDF which returns Boolean value and context. SetSeparator opens new outgoing flow for rejected packets (incoming flow remains open). Each packet which arrives through incoming flow remains in it if it is accepted (UDF returns true) and is sent to new opened flow if it is rejected (UDF returns false).
 
@@ -256,9 +257,7 @@ func checkIPv6Packets (current *packet.Packet, c *flow.Context) bool {
         return true
 }
 ```
-You can find packet parsing functions, access control list rules and other information with corresponding examples in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
-
-TODO: Vector variant
+Vector version of *separate* FF will be discussed [later](#vector).
 
 **SetSplitter** - func SetSplitter(IN *Flow, splitFunction SplitFunction, flowNumber uint, context UserContext) (OutArray [](*Flow), err error) - adds *split* FF to building graph. It gets input flow, UDF which returns an unsigned integer value and a number of output flows. SetSplitter creates requested number of outgoing flows (incoming flow is closed). Each packet which arrives through incoming flow is sent to one of the created flows based on UDF output value which is treated as a number of next flow. Returning value greater than requested number of flows is forbidden but unchecked for performance reasons.
 
@@ -268,7 +267,7 @@ func main() {
         flow.SystemInit(nil)
         inputFlow, _ := flow.SetReceiver(0)
         outputFlows, _ := flow.SetSplitter(inputFlow, checkIPv4, nil, 4)
-        flow.SetStopper(outputFlows[0]
+        flow.SetStopper(outputFlows[0])
         for i := 1; i < 4; i++ {
                 flow.SetSender(outputFlows[i], i)
         }
@@ -285,26 +284,56 @@ func checkIPv4 (current *packet.Packet, c *flow.Context) uint {
         return 3
 }
 ```
-
-TODO: Vector variant
+Vector version of *split* FF will be discussed [later](#vector).
 
 <a name="handle"/>
 
 ### Handle packets
-
-Two (four with vector versions) UDFs is provided for handling packets without changing packet flows.
+Two UDFs are provided for handling packets without changing packet flows.
 
 **SetHandler** - func SetHandler(IN *Flow, handleFunction HandleFunction, context UserContext) error - adds *handle* FF to building graph. It gets incoming flow, UDF which returns nothing simply handle packet and context. Each packet which arrives through incoming flow is handled inside UDF and then passed next through the same (incoming) flow. If the developer needs to drop some packets while processing SetHandlerDrop function should be used instead.
 
+Following example shows functionality for encapsulating each arriving packet
+```golang
+func main() {
+        flow.SystemInit(nil)
+        inputFlow, _ := flow.SetReceiver(0)
+        flow.SetHandler(inputFlow, encap, nil)
+        flow.SetSender(inputFlow, i)
+        flow.SystemStart()
+}
+func encap (current *packet.Packet, c *flow.Context) {
+        encapsulate current packet
+}
+```
+Vector version of *handle* FF will be discussed [later](#vector).
+
 **SetHandlerDrop** - func SetHandlerDrop(IN *Flow, separateFunction SeparateFunction, context UserContext) error - adds *handle drop* FF to building graph. It gets incoming flow, UDF which returns Boolean value and context. Each packet which arrives through incoming flow is handled inside UDF and then dropped or passed next through the same (incoming) flow. UDF should return false for dropping ans true for remaining packets.
 
-TODO: Example, Vector variant
+Following example shows functionality for decrease time to live counter for each arriving packet
+```golang
+func main() {
+        flow.SystemInit(nil)
+        inputFlow, _ := flow.SetReceiver(0)
+        flow.SetHandlerDrop(inputFlow, ttl, nil)
+        flow.SetSender(inputFlow, i)
+        flow.SystemStart()
+}
+func ttl (current *packet.Packet, c *flow.Context) bool {
+        if current packet ttl == 0 {
+                return false
+        } else {
+                decrease current packet ttl
+                return true
+        }
+}
+```
+Vector version of *handle drop* FF will be discussed [later](#vector).
 
 <a name="generate"/>
 
 ### Generate packets
-
-User can generate packets with the help of next two (three with vector versions) functions.
+User can generate packets with the help of next two functions.
 
 **SetGenerator** - func SetGenerator(f GenerateFunction, context UserContext) (OUT *Flow) - adds "*generate*" FF to building graph. It gets UDF which receives an empty packet at each iteration and fills it according to developer requirements and user context. It can be used for pings, chats or other non performance tasks. It will not be cloned and can include sleeps inside.
 
@@ -328,7 +357,33 @@ func gen (current *packet.Packet, c *flow.Context) {
         current = "Everything successful"
 }
 ```
-If developer wants to generate packets in SIMD paradigm vector version of SetFastGenerator can be used:
+Vector version of *fast generate* FF will be discussed [later](#vector).
+
+Besides these functions developer can generate packets inside all other UDF functions and send them directly to DPDK port to answer ARP or ICMP requests. These functions are not connected with the graph and are covered in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
+
+<a name="vector"/>
+
+### Vector variants
+TODO...
+
+Developer can get profit from SIMD instructions using vector variants of UDFs. For example developer can encrypt multiple packets at one time.
+
+If developer wants to generate packets in SIMD paradigm
+
+**SetVectorHandler** - func SetVectorHandler(IN *Flow, vectorHandleFunction VectorHandleFunction, context UserContext) error - adds *vector handle* FF to building graph. It gets incoming flow, UDF which returns nothing simply handles vector of packets and context. Any number of packets from 1 to burst_size can be passed to user function as a vector, depend on number of packets in input buffer. Packets shouldn't be dropped inside UDF - use SetVectorHandlerDrop function for this.
+
+Vector handler user function receives vector of packets and vector of bools which is mask. If mask for some packets is false it means that either there are less packets in a vector than burst_size (in this case it is guaranteed that all packets will be at the beginning of vector) or that this packet was switched off by previous vector separate or other flow division function.
+
+```golang
+flow.SetVectorHandler(inputFlow, vectorEncrypt, nil)
+
+func vectorEncrypt(currentPackets []*packet.Packet, mask *[32]bool, context flow.UserContext) {
+        Make chunks of 8 packets from incoming vector
+        Proceed packets in a chunk simultaneously with vector version of CBC.
+}
+```
+
+**SetVectorHandlerDrop** - func SetVectorHandlerDrop(IN *Flow, vectorSeparateFunction VectorSeparateFunction, context UserContext) error - adds *vector handle drop* FF to building graph. Its example and usage is similar to vector separate function covered above. The only difference is that rejected packets are automatically dropped.
 
 **SetVectorFastGenerator** - func SetVectorFastGenerator(f VectorGenerateFunction, targetSpeed uint64, context UserContext) (OUT *Flow, tc chan uint64, err error) - adds *vector fast generate* FF to building graph. It gets UDF which receives vector of empty packets at each iteration and fills it according to developer requirements. Other behavior is like SetFastGenerator function.
 ```golang
@@ -340,8 +395,6 @@ func vectorPerf (current *[]packet.Packet, c *flow.Context) {
         }
 }
 ```
-
-Besides these three function developer can generate packets inside all other UDF functions and send them directly to DPDK port to answer ARP or ICMP requests. These functions are not connected with the graph and are covered in [next chapter - Helper API](https://github.com/intel-go/nff-go/wiki/Helper-API)
 
 <a name="next"/>
 
