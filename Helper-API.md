@@ -258,17 +258,46 @@ VLAN header can be taken by ParseL3CheckVLAN method as well as following special
 <a name="gtp"/>
 
 ## GTP packets
-TODO
+### Parsing
+-   **GetGTP** - assumes that packet is already parsed up to to data pointer. Returns GTP header, can return garbage
+-   **GTPIPv4FastParsing** - assumes that nothing was parsed, however packet has ether->IPv4->UDP->GTP->payload data structure with standart IPv4 header size. Returns GTP header, can return garbage
+-   **GTPIPv4AllParsing** - assumes that nothing was parsed, however packet has ether->IPv4->UDP->GTP->payload data structure. Returns GTP header, fills L3, L4 and Data packet fields, can return garbage.
+
+### Creating
+-   **EncapsulateIPv4GTP** - encapsulates packet to structure Ethernet->IPv4->UDP->GTP(with given TEID)->payload. Developer should use new parsing after this. (It is assumed that payload is IPv4, no ethernet type changing)
+
+### Removing
+-   **DecapsulateIPv4GTP** - decapsulate packet. SHould be used only if packet has structure like Ethernet->IPv4(standard size)->UDP->GTP->Payload. Will leave Ethernet->Payload part. Developer should use new parsing after this. (It is assumed that payload is IPv4, no ethernet type changing)
 
 <a name="gre"/>
 
 ## GRE packets
-TODO
+
+### Parsing
+-   **GetGREForIPv4** - returns GRE header of packet or nil if this packet is not GRE. L4 pointer should be parsed first.
+-   **GetGRENoCheck** - returns GRE header without checking, can return garbage. L4 pointer should be parsed first.
 
 <a name="mpls"/>
 
 ## MPLS packets
-TODO
+### Parsing
+-   **GetMPLS()** - returns MPLS header of packet or nil if this packet is not MPLS
+-   **GetMPLSNoCheck()** - returns MPLS header without checking, can return garbage
+-   **ParseL3CheckMPLS()** - set pointer to beginning of L3 header taking MPLS into account
+
+### Creating
+-   **AddMPLS** - gets MPLS whole uint32 value and insert it into current packet
+
+### Changing
+-   **GetMPLSLabel** - returns Label (20 first bits of MPLS header)
+-   **SetMPLSLabel** - sets Label (20 first bits of MPLS header to specified value)
+-   **GetMPLSTC** - returns the Traffic Class (formerly known as EXP)
+-   **GetMPLSS** - returns the Bottom-Of-Stack value
+-   **GetMPLSTTL** - returns the Time-to-Live value
+-   **DecreaseTTL** - decrease time to live. Returns false if new TTL == 0.
+
+### Removing
+-   **RemoveMPLS** - removes MPLS from current packet. Doesn't check for MPLS, doesn't change ethernet type from MPLS.
 
 <a name="all"/>
 
