@@ -364,15 +364,27 @@ Besides these functions developer can generate packets inside all other UDF func
 <a name="vector"/>
 
 ### Vector variants
-TODO...
+Developer can get profit from SIMD instructions using vector versions of UDFs. These versions gets vector of packets per one time. For example developer can encrypt multiple packets at one time using vector CBC. Two main points about vector versions.
 
-Developer can get profit from SIMD instructions using vector variants of UDFs. For example developer can encrypt multiple packets at one time.
+1. Vector will maximum contain 32 packets. This number is regulated by vBurstSize variable, but it can't be changed. At each particular call user function can get any number of packets from 1 to 32 inclusive. It depends on the number of packets in a buffer before corresponding FF. If it contains less than 32 packets user function will get less than 32. Developer is expected to handle these cases. For example use scalar processing function for unexpected packet numbers.
 
-If developer wants to generate packets in SIMD paradigm
+2. Active packets are regulated by mask (vector of Boolean) provided for each call of user function. If mask value for a packet is false it means that either there are less packets in a vector than 32 (it is guaranteed that all existing packets will be at the beginning of packet vector) or that this packet was switched off by previous vector separate or other flow division function. If developer needs representation as continuous vector it can be done by **FillSliceFromMask** function. It is not expected to change input slice of packets, only packets themselves.
 
-**SetVectorHandler** - func SetVectorHandler(IN *Flow, vectorHandleFunction VectorHandleFunction, context UserContext) error - adds *vector handle* FF to building graph. It gets incoming flow, UDF which returns nothing simply handles vector of packets and context. Any number of packets from 1 to burst_size can be passed to user function as a vector, depend on number of packets in input buffer. Packets shouldn't be dropped inside UDF - use SetVectorHandlerDrop function for this.
+**SetVectorHandler** - func SetVectorHandler(IN *Flow, vectorHandleFunction VectorHandleFunction, context UserContext) error - adds *vector handle* FF to building graph. Packets shouldn't be dropped inside UDF - use SetVectorHandlerDrop function for this.
 
-Vector handler user function receives vector of packets and vector of bools which is mask. If mask for some packets is false it means that either there are less packets in a vector than burst_size (in this case it is guaranteed that all packets will be at the beginning of vector) or that this packet was switched off by previous vector separate or other flow division function.
+User function should have the following signature: func vectorHandler(currentPackets []*packet.Packet, mask *[32]bool, context flow.UserContext).
+
+**SetVectorHandlerDrop** - func SetVectorHandlerDrop(IN *Flow, vectorSeparateFunction VectorSeparateFunction, context UserContext) error - adds *vector handle drop* FF to building graph.
+
+User function should have the following signature: func vectorHandlerDrop(currentPackets []*packet.Packet, mask *[32]bool, notDrop *[32]bool, context flow.UserContext) notDrop mask should be set to true for packets that shouldn't be automatically dropped after this function.
+
+**SetVectorSeparator** - func SetVectorSeparator(IN *Flow, vectorSeparateFunction VectorSeparateFunction, context UserContext) (OUT *Flow, err error) - adds *vector separate* FF to building graph.
+
+User function should have the following signature: func vectorSeparator(currentPackets []*packet.Packet, mask *[32]bool, answer *[32]bool, context flow.UserContext) answer mask should be set to true for packets that should go to new opened flow and to false for packets that should remain in existing flow.
+
+**SetVectorSplitter** - func SetVectorSplitter(IN *Flow, vectorSplitFunction VectorSplitFunction, flowNumber uint, context UserContext) (OutArray [](*Flow), err error) adds *vector splitter* FF to building graph.
+
+User function should have the following signature: func vectorSeparator(currentPackets []*packet.Packet, mask *[32]bool, answer *[32]uint, context flow.UserContext) answer should be set to any value between 0 and flowNumber. Packets will be passed to corresponding new opened flows.
 
 ```golang
 flow.SetVectorHandler(inputFlow, vectorEncrypt, nil)
@@ -383,9 +395,7 @@ func vectorEncrypt(currentPackets []*packet.Packet, mask *[32]bool, context flow
 }
 ```
 
-**SetVectorHandlerDrop** - func SetVectorHandlerDrop(IN *Flow, vectorSeparateFunction VectorSeparateFunction, context UserContext) error - adds *vector handle drop* FF to building graph. Its example and usage is similar to vector separate function covered above. The only difference is that rejected packets are automatically dropped.
-
-**SetVectorFastGenerator** - func SetVectorFastGenerator(f VectorGenerateFunction, targetSpeed uint64, context UserContext) (OUT *Flow, tc chan uint64, err error) - adds *vector fast generate* FF to building graph. It gets UDF which receives vector of empty packets at each iteration and fills it according to developer requirements. Other behavior is like SetFastGenerator function.
+**SetVectorFastGenerator** - func SetVectorFastGenerator(f VectorGenerateFunction, targetSpeed uint64, context UserContext) (OUT *Flow, tc chan uint64, err error) - adds *vector fast generate* FF to building graph. Vector generate doesn't contain mask because it is always 32 packets in input slice.
 ```golang
 fastFlow, _, _:= flow.SetVectorFastGenerator(vectorPerf, 10000, nil)
 
