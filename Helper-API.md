@@ -380,6 +380,8 @@ TODO: UnmarshalJSON
 
 <a name="timestamps"/>
 
+## Timestamps
+
 -   **GetPacketTimestamp** - retrieves `timestamp` field from packet mbuf. This field is set by NIC hardware that support this feature.
 
 <a name="pcap"/>
