@@ -24,8 +24,9 @@ There are two main steps of developing network function using NFF-GO
   - [Changing](#changing)
   - [Creating](#all_creating)
   - [Direct sending](#sending)
-  - [Endian and conversions](#conversion)
+  - [Endian conversion and serialization](#conversion)
   - [PCAP files](#pcap)
+  - [Timestamps](#timestamps)
 - [Compatibility with Gopacket package](#gopacket)
 - [Timers](#timers)
 
@@ -376,6 +377,10 @@ func handleARP(pkt *packet.Packet, context flow.UserContext) bool {
 -   **IPv4ArrayToString** - gets array with IPv4AddrLen bytes, returns string representation
 
 TODO: UnmarshalJSON
+
+<a name="timestamps/>
+
+-   **GetPacketTimestamp** - retrieves `timestamp` field from packet mbuf. This field is set by NIC hardware that support this feature.
 
 <a name="pcap"/>
 
