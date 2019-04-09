@@ -378,7 +378,7 @@ func handleARP(pkt *packet.Packet, context flow.UserContext) bool {
 
 TODO: UnmarshalJSON
 
-<a name="timestamps/>
+<a name="timestamps"/>
 
 -   **GetPacketTimestamp** - retrieves `timestamp` field from packet mbuf. This field is set by NIC hardware that support this feature.
 
