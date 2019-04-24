@@ -20,6 +20,8 @@
 ## [Scheduler (TODO empty)]()
 ## [Error Handling](https://github.com/intel-go/nff-go/wiki/Error-handling)
 ## [Cloud Boundary Node for Horizontal Scaling (TODO empty)]()
+### Article - Novel Approach To Network Function Development, I. Philippov, A. Melik-Adamyan, In Proceedings of Central and Eastern European Software Engineering Conference Russia, Saint-Petersburg, Russian Federation, October 2017 (CEE-SECR '17) (http://delivery.acm.org/10.1145/3170000/3166111/a17-philippov.pdf)
+### Article - Building Heuristic Scheduler For One-Machine Network Function Scaling, I Philippov ()
 
 # Real World Workloads
 ## [CG-NAT (TODO)]()
