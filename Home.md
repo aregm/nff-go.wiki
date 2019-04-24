@@ -22,8 +22,8 @@
 ## [Cloud Boundary Node for Horizontal Scaling (TODO empty)]()
 
 # Real World Workloads
-## [CG-NAT (TODO empty)]()
-## [PktGen (TODO empty)]()
+## [CG-NAT (TODO)]()
+## [PktGen](https://github.com/intel-go/nff-go/blob/master/examples/nffPktgen/README.md)
 ## [Converged BNG/P-GW for 5G Networks in the Cloud (TODO empty)]()
 ## [Network Address Translation](https://github.com/intel-go/nff-go-nat/blob/master/README.md)
 
