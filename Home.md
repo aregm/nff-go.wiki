@@ -25,7 +25,7 @@
 ## [CG-NAT (TODO empty)]()
 ## [PktGen (TODO empty)]()
 ## [Converged BNG/P-GW for 5G Networks in the Cloud (TODO empty)]()
-## [Network Address Translation](https://github.com/intel-go/nff-go/wiki/NAT-example)
+## [Network Address Translation](https://github.com/intel-go/nff-go-nat/blob/master/README.md)
 
 # Helpful Links
 [Build performant network function](https://software.intel.com/en-us/articles/build-performant-network-functions-with-nff-go)
