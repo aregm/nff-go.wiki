@@ -364,7 +364,7 @@ func handleARP(pkt *packet.Packet, context flow.UserContext) bool {
 }
 ```
 
-<a name="convertions"/>
+<a name="convertion"/>
 
 ## Endian and conversions
 
@@ -375,6 +375,7 @@ func handleARP(pkt *packet.Packet, context flow.UserContext) bool {
 -   **SliceToIPv4** - gets slice, returns IPv4Address
 -   **IPv4ToBytes** - gets IPv4Address, returns array with IPv4AddrLen bytes
 -   **IPv4ArrayToString** - gets array with IPv4AddrLen bytes, returns string representation
+-   **StringToMACAddress** - parses a string which contains a MAC address
 
 TODO: UnmarshalJSON
 
