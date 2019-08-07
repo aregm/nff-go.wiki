@@ -31,6 +31,7 @@
 
 # Helpful Links
 [Build performant network function](https://software.intel.com/en-us/articles/build-performant-network-functions-with-nff-go)
+[VPP vs NFF-Go](https://github.com/intel-go/nff-go/wiki/VPP-vs-NFF-Go:-Productivity-Comparison)
 
 
 
