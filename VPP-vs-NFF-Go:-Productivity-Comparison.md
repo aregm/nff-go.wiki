@@ -69,12 +69,12 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 
 ## Day 6
 * Task #2 (Continued): 
-	Ran make-plugin.sh script that automatically creates the source files necessary to build a VPP plugin. 
-	Learned about the purpose of each of the plugin’s source files, particularly ‘vppDecrementTTL.c’ and ‘node.c.’ 
-	Examined the code in files generated for plugin to gain better understanding of dual-while-loop structure. 
-	Continued to reference documentation to learn about data types from ‘vlib,’ ‘vnet,’etc. 
-	Learned how to use ‘next_node, runs_after, and runs_before’ functions to hook my plugin into the graph. 
-	Rebuilt VPP and sent packets to ensure that my node was correctly connected within ‘device-input’ feature arc. 
+* Ran make-plugin.sh script that automatically creates the source files necessary to build a VPP plugin. 
+* Learned about the purpose of each of the plugin’s source files, particularly ‘vppDecrementTTL.c’ and ‘node.c.’ 
+* Examined the code in files generated for plugin to gain better understanding of dual-while-loop structure. 
+* Continued to reference documentation to learn about data types from ‘vlib,’ ‘vnet,’etc. 
+* Learned how to use ‘next_node, runs_after, and runs_before’ functions to hook my plugin into the graph. 
+* Rebuilt VPP and sent packets to ensure that my node was correctly connected within ‘device-input’ feature arc. 
 
 ## Day 7
 * Studied source code for “ip4-drop” node to understand how to decrement TTL and drop packets using VPP functions in C. 
@@ -227,6 +227,7 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 * Used NFF-GO hexdump to dump packet byte contents and compare offsets. Determined that the buffer index had to be incremented by 14 in order to point to the beginning of the ip packet. 
 * Created a local pointer variable that was initialized to point to the default buffer index. Added an offset of 14 to this local index.
 * Illustration of this:
+
 `
 [start of eth header]          [start of IP header]
 SRC MAC      DST MAC           LEN  ID             TTL    HC   SRC IP     DST IP    
@@ -236,6 +237,7 @@ A                C                                 B
 [start of IP header]  TTL
 4500002e74f6       000001 06 c281 c0a80101 c0a80001
 `
+
 * A: The default initial buffer index pointer
 * B: TTL is the 9th byte of the IPv4  header
 * C: Starting at the initial buffer index, the 9th byte is ‘fe’, which is the 3rd byte of the destination MAC address. The decimal form of ‘fe’ is 254, thus resulting in an apparent TTL of 254 for all packets received. 
