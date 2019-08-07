@@ -77,120 +77,119 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 	Rebuilt VPP and sent packets to ensure that my node was correctly connected within ‘device-input’ feature arc. 
 
 ## Day 7
-o	Studied source code for “ip4-drop” node to understand how to decrement TTL and drop packets using VPP functions in C. 
-o	Completed packet-processing code for plugin, including additions to main C file and node.c. 
-o	Problem: Configuration of DPDK ports had changed overnight. Tried to run DPDK-devbind.py script to correctly bind ports, but for some reason, the process would hang. This required me to exit the terminal and reconnect every time I attempted to bind ports. Spent several hours trying to debug this issue. 
-	*Later learned that this was due to running multiple instances of VPP unknowingly. DPDK is only meant to handle one instance at a time.
+* Studied source code for “ip4-drop” node to understand how to decrement TTL and drop packets using VPP functions in C. 
+* Completed packet-processing code for plugin, including additions to main C file and node.c. 
+* Problem: Configuration of DPDK ports had changed overnight. Tried to run DPDK-devbind.py script to correctly bind ports, but for some reason, the process would hang. This required me to exit the terminal and reconnect every time I attempted to bind ports. Spent several hours trying to debug this issue. 
+* Later learned that this was due to running multiple instances of VPP unknowingly. DPDK is only meant to handle one instance at a time.
 
 ## Day 8
-o	Problem with ports from previous day persisted. Reached out to DPDK engineer for help with this issue. 
-o	He had me run several tests to diagnose the issue and gave me the following steps to follow:
-	We determined that I had several DPDK-devbind.py tasks running in the background that shouldn’t have been there. Deleted each of these tasks. 
-	Loaded ‘uio’, ran ‘sudo modprobe uio’, and ran ‘sudo insmod (RTE_SDK)/<Path to kmod>/kmod/igb_uio’ 
-	Rebuilt VPP
-	Restarted lab machine-5 in order for changes to take effect
-o	Problem: Upon restarting lab machine-5 as per engineer’s guidance, I lost access to the machine and wasn’t able to ssh via Putty. 
+* Problem with ports from previous day persisted. Reached out to DPDK engineer for help with this issue. 
+* He had me run several tests to diagnose the issue and gave me the following steps to follow:
+* We determined that I had several DPDK-devbind.py tasks running in the background that shouldn’t have been there. Deleted each of these tasks. 
+* Loaded ‘uio’, ran ‘sudo modprobe uio’, and ran ‘sudo insmod (RTE_SDK)/<Path to kmod>/kmod/igb_uio’ 
+* Rebuilt VPP
+* Restarted lab machine-5 in order for changes to take effect
+* Problem: Upon restarting lab machine-5 as per engineer’s guidance, I lost access to the machine and wasn’t able to ssh via Putty. 
 
 ## Day 9
-o	Problem with machine-5 connectivity from previous day persisted. Spent several hours trying to debug this issue.
-o	Reached out to TCAR CAT for help. They helped restore connectivity to antsatel05. 
-o	Followed engineer’s steps again to debug and set up ports. Successfully bound network ports to DPDK. 
-o	Used pktgen to verify correct port configuration. 
-o	Rebuilt VPP such that my plugin was loaded as part of VPP’s graph. 
+* Problem with machine-5 connectivity from previous day persisted. Spent several hours trying to debug this issue.
+* Reached out to TCAR CAT for help. They helped restore connectivity to antsatel05. 
+* Followed engineer’s steps again to debug and set up ports. Successfully bound network ports to DPDK. 
+* Used pktgen to verify correct port configuration. 
+* Rebuilt VPP such that my plugin was loaded as part of VPP’s graph. 
 
 ## Day 10
-o	Problem: packets were being sent to machine-5. However, VPP was not routing any packets to machine-6. 
-o	Determined that node was incorrectly hooked into VPP’s graph. 
-o	Learned more about feature arcs, features, nodes, and how to hook a plugin into VPP’s graph correctly. 
-o	VPP’s documentation implies that filling in the ‘runs_before’ and ‘runs_after’ fields will allow you to insert your feature into a feature arc. While this is technically true, it does not guarantee that packets will be directed through your feature within the overall graph. Without the ability to change the ‘runs_before’ and ‘runs_after’ fields for other build-in nodes, it is not possible to programmatically direct packets through your feature
-	*Later learned that custom features can be added to interfaces via the VPP terminal in order to direct packets through them
+* Problem: packets were being sent to machine-5. However, VPP was not routing any packets to machine-6. 
+* Determined that node was incorrectly hooked into VPP’s graph. 
+* Learned more about feature arcs, features, nodes, and how to hook a plugin into VPP’s graph correctly. 
+* VPP’s documentation implies that filling in the ‘runs_before’ and ‘runs_after’ fields will allow you to insert your feature into a feature arc. While this is technically true, it does not guarantee that packets will be directed through your feature within the overall graph. Without the ability to change the ‘runs_before’ and ‘runs_after’ fields for other build-in nodes, it is not possible to programmatically direct packets through your feature
+* Later learned that custom features can be added to interfaces via the VPP terminal in order to direct packets through them
 
 ## Day 11
-o	Worked with VPP team in Chandler to learn more about network stacks, OSI, particularly L2 and L3. 
-o	Learned more about DPDK’s structure and benefits (kernel space vs. user space, polling, sockets, virtual ports, DDIO, etc.)
-o	Learned about the functionality that VPP adds on top of DPDK.
+* Worked with VPP team in Chandler to learn more about network stacks, OSI, particularly L2 and L3. 
+* Learned more about DPDK’s structure and benefits (kernel space vs. user space, polling, sockets, virtual ports, DDIO, etc.)
+* Learned about the functionality that VPP adds on top of DPDK.
 
 ## Day 12 
-o	Worked with performance engineering team in Chandler lab. 
-o	Learned how VPP is used for performance benchmarking for finding hardware bottlenecks
-o	Learned how to send trace packets to determine the ordering of nodes in VPP graph. 
-o	Learned to use ‘vppctl show features verbose’ to see how each feature is associated with each arc
+* Worked with performance engineering team in Chandler lab. 
+* Learned how VPP is used for performance benchmarking for finding hardware bottlenecks
+* Learned how to send trace packets to determine the ordering of nodes in VPP graph. 
+* Learned to use ‘vppctl show features verbose’ to see how each feature is associated with each arc
 
 ## Day 13 
-o	More issues with VPP hanging every time I try ‘sudo make run’
-o	Problem: pktgen tool shows that packets are being received on machine-5 but VPP interfaces show that all packets are resulting in an ‘rx-miss’. 
-o	Researched VPP and packet reception and learned that VPP requires MAC addresses to match, whereas DPDK pktgen likely doesn’t consider MAC addresses
-	*Later learned that this was due to running VPP and pktgen at the same time on the same machine. DPDK is only meant to handle a single instance. 
-	Many of VPP’s tutorials actually create multiple instances of VPP. These tutorials do not explain that doing so eliminates the ability to utilize DPDK.
+* More issues with VPP hanging every time I try ‘sudo make run’
+* Problem: pktgen tool shows that packets are being received on machine-5 but VPP interfaces show that all packets are resulting in an ‘rx-miss’. 
+* Researched VPP and packet reception and learned that VPP requires MAC addresses to match, whereas DPDK pktgen likely doesn’t consider MAC addresses
+* Later learned that this was due to running VPP and pktgen at the same time on the same machine. DPDK is only meant to handle a single instance. 
+* Many of VPP’s tutorials actually create multiple instances of VPP. These tutorials do not explain that doing so eliminates the ability to utilize DPDK.
 
 ## Day 14
-o	Learned that ‘promiscuous mode’ can be used to accept all packets without dropping
-o	Used vppctl to try and enable promiscuous mode for active interfaces. This did not rectify rx-miss issue. 
-o	Tried to explore if DPDK pktgen can be configured to also match MAC addresses
+* Learned that ‘promiscuous mode’ can be used to accept all packets without dropping
+* Used vppctl to try and enable promiscuous mode for active interfaces. This did not rectify rx-miss issue. 
+* Tried to explore if DPDK pktgen can be configured to also match MAC addresses
 
 ## Day 15 
-o	Realized that my plugin was hooked into the graph in an invalid way. Learned to use ‘vppctl show features verbose’ to see how each feature is associated with each arc.
-	Had previously positioned my feature between two nodes that were on different arcs.
-o	Problem: running VPP on machine 5 was not turning interfaces up on DPDK pktgen on machine 4
-o	Problem: I previously thought that VPP would inexplicably freeze when I tried to run it. Since VPP runs on top of DPDK, only one VPP instance can be run at a time. In the past, I hadn’t fully quit each iteration of VPP. This led to multiple iterations being run in parallel, resulting in VPP failing to run properly. 
-	Killall-9 didn’t work
-	Wasn’t able to end all these VPP tasks. VPP seems to have an issue where multiple instances prevent you from deleting any of these instances. 
-	Tried to reboot antsatel05. Machine lost connectivity and I lost access. 
+* Realized that my plugin was hooked into the graph in an invalid way. Learned to use ‘vppctl show features verbose’ to see how each feature is associated with each arc.
+* Had previously positioned my feature between two nodes that were on different arcs.
+* Problem: running VPP on machine 5 was not turning interfaces up on DPDK pktgen on machine 4
+* Problem: I previously thought that VPP would inexplicably freeze when I tried to run it. Since VPP runs on top of DPDK, only one VPP instance can be run at a time. In the past, I hadn’t fully quit each iteration of VPP. This led to multiple iterations being run in parallel, resulting in VPP failing to run properly. 
+* `killall -9` didn’t work
+* Wasn’t able to end all these VPP tasks. VPP seems to have an issue where multiple instances prevent you from deleting any of these instances. 
+* Tried to reboot machine-5. Machine lost connectivity and I lost access. 
 
 ## Day 16 
 * Tried to reboot machine 5
-	However, VPP parallel instances were using a lot of memory and the system did not shut down because /localdisk was busy and couldn’t be unmounted. 
-	Therefore, the machine lost connectivity 
-	Emailed TCAR CAT: System had to be power-cycled and was brought back online again. 
-	After reboot, antsatel05 had no instances of VPP running. 
-	Since then, I’ve made sure to quit every instance of VPP/pktgen to avoid parallel instances. Since realizing this, freezing has not occurred again. 
-o	Tried to debug rx-miss
-	Set DST MAC on port 1 of machine 4 to MAC address of port 0 on machine 5. 
-	With the proper MAC address, VPP was able to correctly receive packets without any rx-miss issues
-	Also learned how to set virtual interfaces in VPP to promiscuous mode so that MAC addresses aren’t necessary. 
+* However, VPP parallel instances were using a lot of memory and the system did not shut down because project directory was busy and couldn’t be unmounted. 
+* Therefore, the machine lost connectivity 
+* Emailed TCAR CAT: System had to be power-cycled and was brought back online again. 
+* After reboot, antsatel05 had no instances of VPP running. 
+* Since then, I’ve made sure to quit every instance of VPP/pktgen to avoid parallel instances. Since realizing this, freezing has not occurred again. 
+* Tried to debug rx-miss
+* Set DST MAC on port 1 of machine 4 to MAC address of port 0 on machine 5. 
+* With the proper MAC address, VPP was able to correctly receive packets without any rx-miss issues
+* Also learned how to set virtual interfaces in VPP to promiscuous mode so that MAC addresses aren’t necessary. 
 
 ## Day 17
-o	Problem: Although VPP was loading my plugin and although it was correctly implemented in a feature arc, packets weren’t necessarily directed to it. 
-	Ran packet trace and saw that my plugin was being bypassed every time.
-	This makes sense: defining ‘runs_before’ and ‘runs_after’ adds new vertices, but doesn’t remove previous vertices. So if packets previously met some conditions and accordingly travelled on a specific path, it will not change paths when a new path (to my feature) is added. 
-	Learned how to add a specific feature to an interface. Added my vppDecTTL plugin to FortyGigabitEthernet6/0/0 on device-input arc. 
-	Another packet trace showed that packets (from pktgen) were successfully received by my feature when interfaces were put into promiscuous mode. 
+* Problem: Although VPP was loading my plugin and although it was correctly implemented in a feature arc, packets weren’t necessarily directed to it. 
+* Ran packet trace and saw that my plugin was being bypassed every time.
+* This makes sense: defining ‘runs_before’ and ‘runs_after’ adds new vertices, but doesn’t remove previous vertices. So if packets previously met some conditions and accordingly travelled on a specific path, it will not change paths when a new path (to my feature) is added. 
+* Learned how to add a specific feature to an interface. Added my vppDecTTL plugin to FortyGigabitEthernet6/0/0 on device-input arc. 
+* Another packet trace showed that packets (from pktgen) were successfully received by my feature when interfaces were put into promiscuous mode. 
 
 ## Day 18 
 * Now that my feature is implemented in the VPP graph, I have to try and forward packets from machine 4 to machine 6. 
-o	Problem: Tried to set next node to “interface-tx”. However, without the right MAC address, it seems that VPP sends packets to some default arbitrary MAC address
-	The MAC address to which VPP was outputting packets did not belong to machine4/5/6.
-o	The same result occurred when packets were sent to “interface-output.” 
-o	Next step: Try to update the src/dst MAC addresses of packets received at machine 5 before routing them to machine 6
+* Problem: Tried to set next node to “interface-tx”. However, without the right MAC address, it seems that VPP sends packets to some default arbitrary MAC address
+* The MAC address to which VPP was outputting packets did not belong to machine4/5/6.
+* The same result occurred when packets were sent to “interface-output.” 
+* Next step: Try to update the src/dst MAC addresses of packets received at machine 5 before routing them to machine 6
 
 ## Day 19
 * Problem: While DPDK does not require MAC addresses in packets to match, VPP does require valid MAC addresses for receiving and sending
 * First tried to modify built-in MAC-SWAP functionality from sample plugin to change MAC addresses. This changed the MAC addresses for trace functions, but not the MAC addresses of the functions themselves. 
-	VPP documentation does not explicitly outline this behavior, nor the purpose of only changing values in trace data structures. 
-	Then wrote a local helper function to insert custom hardcoded MAC addresses in packets. 
-	While MAC addresses were now correctly updated, packets were still not being sent to machine 6. 
-o	Worked on trying to prove that packet-dropping logic works correctly
-o	Manually initialized hardcoded TTL values and ran a packet trace to confirm that the rest of the plugin was correctly implemented. 
+* VPP documentation does not explicitly outline this behavior, nor the purpose of only changing values in trace data structures. 
+* Then wrote a local helper function to insert custom hardcoded MAC addresses in packets. 
+* While MAC addresses were now correctly updated, packets were still not being sent to machine 6. 
+* Worked on trying to prove that packet-dropping logic works correctly
+* Manually initialized hardcoded TTL values and ran a packet trace to confirm that the rest of the plugin was correctly implemented. 
 
 ## Day 20
 * In order to send packets to machine 6, packets have to be “transferred” from port 0 on machine 5 to port 1 on machine 5. Need to understand how VPP sends packets between interfaces.  
-o	Learned more about how NFFGO does this in order to see if there are similarities with VPP
-	Buffers -> rings -> flow
-	VPP doesn’t use its own version of rings, but it does store packets in buffers. 
-o	Reached out to VPP engineers to understand how to link interfaces
-	Suggestions:
-•	‘Show l2 fib’ shows any ip connections between interfaces (my configuration had no connections set up)
-•	‘set int l2 xconnect’ to establish a cross-connection between interfaces to test the configuration between interfaces. This confirmed that packets could be sent between port 0/1 on VPP. 
-•	‘set int l2 bridge’ to add interfaces to bridge domain
-•	These methods partially worked because they sent all packets received by one interface to the other interface. However, in doing so, they also bypassed my ‘vppDecTTL’ feature and were sent directly from ‘ethernet-input’ to ‘interface-output’. 
-•	VPP documentation does not explain how to direct packets on a bridge domain towards certain feature arcs. 
+* Learned more about how NFFGO does this in order to see if there are similarities with VPP
+1. 	Buffers -> rings -> flow
+2. 	VPP doesn’t use its own version of rings, but it does store packets in buffers. 
+* Reached out to VPP engineers to understand how to link interfaces. Suggestions:
+* ‘Show l2 fib’ shows any ip connections between interfaces (my configuration had no connections set up)
+* ‘set int l2 xconnect’ to establish a cross-connection between interfaces to test the configuration between interfaces. This confirmed that packets could be sent between port 0/1 on VPP. 
+* ‘set int l2 bridge’ to add interfaces to bridge domain
+* These methods partially worked because they sent all packets received by one interface to the other interface. However, in doing so, they also bypassed my ‘vppDecTTL’ feature and were sent directly from ‘ethernet-input’ to ‘interface-output’. 
+* VPP documentation does not explain how to direct packets on a bridge domain towards certain feature arcs. 
 
 ## Day 21 
-o	Hypothesis: since all details in l2 are accurate, but an l2 link does not correctly forward packets, an l3 link of some sort must be necessary. 
-o	Explored how to set up an IP link via VPP. 
-o	Was successfully able to set up an IP link via Linux. This allowed packets to be correctly forwarded to machine 6. Once again, however, packets were bypassing my plugin. 
-o	VPP has several commands in order to set up an IP link directly with VPP virtual interfaces. Having followed these commands, ‘show ip fib’ demonstrated that I had successfully established an IP link between interfaces; however, packets were not being sent from port 0 to port 1 on machine 5. 
-o	VPP documentation did not provide a lot of explanations beyond its basic IP link tutorial. It can be inferred that the VPP IP link did not work because of certain setup characteristics specific to the antsatel machines. 
+* Hypothesis: since all details in l2 are accurate, but an l2 link does not correctly forward packets, an L3 link of some sort must be necessary. 
+* Explored how to set up an IP link via VPP. 
+* Was successfully able to set up an IP link via Linux. This allowed packets to be correctly forwarded to machine 6. Once again, however, packets were bypassing my plugin. 
+* VPP has several commands in order to set up an IP link directly with VPP virtual interfaces. Having followed these commands, ‘show ip fib’ demonstrated that I had successfully established an IP link between interfaces; however, packets were not being sent from port 0 to port 1 on machine 5. 
+* VPP documentation did not provide a lot of explanations beyond its basic IP link tutorial. It can be inferred that the VPP IP link did not work because of certain setup characteristics specific to the lab machines. 
 
 ## Day 22 
 * Pivoted away from forwarding packets to machine 6 to focus on running a working plugin on machine 5 to send packets back to machine 4. 
@@ -228,7 +227,7 @@ o	VPP documentation did not provide a lot of explanations beyond its basic IP li
 * Used NFF-GO hexdump to dump packet byte contents and compare offsets. Determined that the buffer index had to be incremented by 14 in order to point to the beginning of the ip packet. 
 * Created a local pointer variable that was initialized to point to the default buffer index. Added an offset of 14 to this local index.
 * Illustration of this:
-
+`
 [start of eth header]          [start of IP header]
 SRC MAC      DST MAC           LEN  ID             TTL    HC   SRC IP     DST IP    
 3cfdfea54d90 3cfdfea54d61 0800 4500 002e 74f6 0000 01 06 c281 c0a80101 c0a80001 
@@ -236,14 +235,12 @@ SRC MAC      DST MAC           LEN  ID             TTL    HC   SRC IP     DST IP
 A                C                                 B
 [start of IP header]  TTL
 4500002e74f6       000001 06 c281 c0a80101 c0a80001
-
-•	A: The default initial buffer index pointer
-•	B: TTL is the 9th byte of the IPv4  header
-•	C: Starting at the initial buffer index, the 9th byte is ‘fe’, which is the 3rd byte of the destination MAC address. The decimal form of ‘fe’ is 254, thus resulting in an apparent TTL of 254 for all packets received. 
-
-•	The offset from ‘fe’ to ‘01’ (TTL) is 14 bytes (this makes sense because the length of the ethernet header is 14 bytes). Therefore, by incrementing the buffer index by 14, TTL can be correctly accessed. 
-
-VPP documentation does not explicitly state that the buffer index pointer used in vlib_get_current (func to get packet data) always starts at the beginning of the packet, even when the expected return type is IPv4_header_t 
+`
+* A: The default initial buffer index pointer
+* B: TTL is the 9th byte of the IPv4  header
+* C: Starting at the initial buffer index, the 9th byte is ‘fe’, which is the 3rd byte of the destination MAC address. The decimal form of ‘fe’ is 254, thus resulting in an apparent TTL of 254 for all packets received. 
+* The offset from ‘fe’ to ‘01’ (TTL) is 14 bytes (this makes sense because the length of the ethernet header is 14 bytes). Therefore, by incrementing the buffer index by 14, TTL can be correctly accessed. 
+* VPP documentation does not explicitly state that the buffer index pointer used in vlib_get_current (func to get packet data) always starts at the beginning of the packet, even when the expected return type is IPv4_header_t 
 
 # Key Takeaways
 
