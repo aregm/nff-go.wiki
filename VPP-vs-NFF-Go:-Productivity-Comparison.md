@@ -93,7 +93,7 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 
 ## Day 9
 * Problem with machine-5 connectivity from previous day persisted. Spent several hours trying to debug this issue.
-* Reached out to TCAR CAT for help. They helped restore connectivity to antsatel05. 
+* Reached out to tech-support for help. They helped restore connectivity to antsatel05. 
 * Followed engineer’s steps again to debug and set up ports. Successfully bound network ports to DPDK. 
 * Used pktgen to verify correct port configuration. 
 * Rebuilt VPP such that my plugin was loaded as part of VPP’s graph. 
@@ -141,7 +141,7 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 * Tried to reboot machine 5
 * However, VPP parallel instances were using a lot of memory and the system did not shut down because project directory was busy and couldn’t be unmounted. 
 * Therefore, the machine lost connectivity 
-* Emailed TCAR CAT: System had to be power-cycled and was brought back online again. 
+* Emailed tech support: System had to be power-cycled and was brought back online again. 
 * After reboot, antsatel05 had no instances of VPP running. 
 * Since then, I’ve made sure to quit every instance of VPP/pktgen to avoid parallel instances. Since realizing this, freezing has not occurred again. 
 * Tried to debug rx-miss
