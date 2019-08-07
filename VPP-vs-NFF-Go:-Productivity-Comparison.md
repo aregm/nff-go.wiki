@@ -1,4 +1,4 @@
-Below are live notes from our summer intern Aditya Gadiyar, who was not familiar with network programming or low-level system programming and was asked to perform a simple task: decrease TTL of a packet. Our goal was to understand what problems non-ninja programmers will encounter during this task and how much productivity gain NFF-Go has over VPP. 
+Below are live notes from our summer intern Aditya Gadiyar, who was not familiar with network programming or low-level system programming and was asked to perform a simple task: decrease TTL of a packet and drop by some condition. Our goal was to understand what problems non-ninja programmers will encounter during this task and how much productivity gain NFF-Go has over VPP. 
 
 # NFF-GO
 ## Day 1
