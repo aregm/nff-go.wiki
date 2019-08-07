@@ -229,13 +229,14 @@ Below are live notes from our summer intern Aditya Gadiyar, who was not familiar
 * Illustration of this:
 
 `
-[start of eth header]          [start of IP header]
-SRC MAC      DST MAC           LEN  ID             TTL    HC   SRC IP     DST IP    
-3cfdfea54d90 3cfdfea54d61 0800 4500 002e 74f6 0000 01 06 c281 c0a80101 c0a80001 
-^                ^                                 ^
-A                C                                 B
-[start of IP header]  TTL
-4500002e74f6       000001 06 c281 c0a80101 c0a80001
+`[start of eth header]          [start of IP header]`
+`SRC MAC      DST MAC           LEN  ID             TTL    HC   SRC IP     DST IP`    
+`3cfdfea54d90 3cfdfea54d61 0800 4500 002e 74f6 0000 01 06 c281 c0a80101 c0a80001`
+`^                ^                                 ^`
+`A                C                                 B`
+
+`[start of IP header]  TTL`
+`4500002e74f6       000001 06 c281 c0a80101 c0a80001`
 `
 
 * A: The default initial buffer index pointer
