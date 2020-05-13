@@ -14,10 +14,10 @@ E.g. let's look at the simplified steps for receiving a packet on the example of
 
 Table 1 shows steps for processing a single packet: 
 * four moves using DMA - Direct Memory Access (steps 2, 6, 21, 22), 
-* two copies, 
-* one cache entry, 
-* four context toggles, 
-* two handles interruptions 
+* two copies 
+* one cache write 
+* four context switches 
+* two interrupt processing 
 
 The Linux operating system assumes a complete parse of the packet. This means filling in about forty fields in the `sk_buf` structure responsible for packet metadata. Although these structures are allocated in memory in advance, a large amount of 
 
